@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { colors, getThemeColors } from './src/theme/colors';
+import { PatientsScreen } from './src/components/PatientsScreen';
 
 type Screen = 'inicio' | 'pacientes' | 'avaliacoes' | 'historico' | 'configuracoes';
 
@@ -109,16 +110,7 @@ export default function App() {
         </View>
       </>;
     }
-    if (screen === 'pacientes') {
-      return <>
-        <Text style={styles.heading}>Pacientes</Text>
-        <Text style={styles.description}>Cadastro e busca de pacientes.</Text>
-        <View style={styles.card}>
-          <Text style={styles.title}>Nenhum paciente cadastrado</Text>
-          <Text style={styles.paragraph}>O cadastro será habilitado com banco de dados local e exportação segura de backup. Nenhuma informação clínica está sendo salva nesta versão.</Text>
-        </View>
-      </>;
-    }
+    if (screen === 'pacientes') return <PatientsScreen scheme={scheme} />;
     if (screen === 'avaliacoes') {
       return <>
         <Text style={styles.heading}>Avaliações</Text>
