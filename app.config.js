@@ -10,7 +10,7 @@ module.exports = {
         name: 'Ari Sten Demo',
         slug: 'ari-sten-demo',
         // Pacote exclusivo da demonstração: nunca colide com o clínico no dispositivo.
-        android: { ...(original.android || {}), package: 'com.vhilabs.aristen.demo' },
+        android: { ...(original.android || {}), package: 'com.vihisantos.aristen.demo' },
         // Sem plugins nativos (SQLCipher/splash) no build Expo Go demo.
         plugins: [],
         extra: { ...(original.extra || {}), demoOnly: true },
