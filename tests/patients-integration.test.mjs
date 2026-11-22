@@ -23,10 +23,10 @@ test('patients screen handles loading, empty, error and retry states', () => {
   assert.match(screen, /Pesquisar pacientes por nome/);
 });
 
-test('unsafe clinical intake stays disabled until security hardening', () => {
-  assert.match(screen, /Cadastro temporariamente bloqueado/);
+test('only synthetic demo patient creation is exposed during development', () => {
+  assert.match(screen, /Modo de demonstração/);
   assert.match(screen, /Não registre dados reais de pacientes/);
-  assert.match(screen, /disabled style=\{styles\.disabledButton\}/);
+  assert.match(screen, /Adicionar paciente fictício/);
   assert.match(db, /SQLite is NOT encrypted yet/);
   assert.match(db, /WHERE id = \?/);
 });
