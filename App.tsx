@@ -152,7 +152,7 @@ export default function App() {
   }
 
   return <SafeAreaView style={styles.root}>
-    <StatusBar barStyle="light-content" backgroundColor={colors.brand.deepTeal} />
+    <StatusBar barStyle="light-content" />
     <View style={styles.shell}>
       {wide ? <View style={styles.sidebar}>
         <View style={styles.sidebarBrand}>
