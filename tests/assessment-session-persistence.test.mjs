@@ -65,7 +65,7 @@ test('prototype session resumes cursor and preserves answers across modules', ()
   } finally { db.close(); }
 });
 
-test('session persistence validates protocol and keeps clinical UI blocked', () => {
+test('session persistence validates protocol and clinical UI remains demonstration-only', () => {
   for (const symbol of ['createAssessmentSession', 'loadAssessmentSession', 'listAssessmentSessions',
     'loadAssessmentAnswers', 'saveAssessmentCursor', 'saveAssessmentAnswer', 'clearAssessmentAnswer']) {
     assert.ok(sessionSource.includes('function ' + symbol), symbol);
@@ -75,6 +75,6 @@ test('session persistence validates protocol and keeps clinical UI blocked', () 
   assert.match(sessionSource, /requireItem\(modules, cursor\)/);
   assert.doesNotMatch(sessionSource, /fetch\(|supabase|axios/i);
   const screen = readFileSync(new URL('../src/components/PatientsScreen.tsx', import.meta.url), 'utf8');
-  assert.match(screen, /Cadastro temporariamente bloqueado/);
-  assert.match(screen, /disabled style=\{styles\.disabledButton\}/);
+  assert.match(screen, /Modo de demonstração/);
+  assert.match(screen, /Adicionar paciente fictício/);
 });
