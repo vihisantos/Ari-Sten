@@ -58,6 +58,42 @@ export function formatBirthDateInput(value: string): string {
   return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }
 
+export interface PatientSummaryItem {
+  id: string;
+  label: string;
+  value: string;
+}
+
+/** Campos exibidos no cartão do paciente à medida que são preenchidos. */
+const patientSummaryFields = [
+  { id: 'socio-q04', label: 'Nascimento' },
+  { id: 'socio-q03', label: 'Idade' },
+  { id: 'socio-q02', label: 'Sexo' },
+  { id: 'socio-q05', label: 'Estado civil' },
+  { id: 'socio-q06', label: 'Religião' },
+  { id: 'socio-q07', label: 'Escolaridade' },
+  { id: 'socio-q08', label: 'Filhos' },
+  { id: 'socio-q11', label: 'Institucionalização' },
+  { id: 'socio-q14', label: 'Renda' },
+  { id: 'socio-q17', label: 'Saúde' },
+  { id: 'socio-q19', label: 'Medicamentos' },
+  { id: 'socio-q21', label: 'Tabagismo' },
+  { id: 'socio-q23', label: 'Bebida alcoólica' },
+] as const;
+
+/** Resumo em memória, derivado das respostas atuais; nada é gravado fora do app. */
+export function patientSummaryFromAnswers(answers: DemoAnswers): PatientSummaryItem[] {
+  const birthDate = answers[patientBirthDateAnswerId];
+  const derivedAge = ageFromBirthDate(birthDate);
+  const items: PatientSummaryItem[] = [];
+  for (const field of patientSummaryFields) {
+    const raw = field.id === 'socio-q03' ? derivedAge || answers[field.id] : answers[field.id];
+    const value = Array.isArray(raw) ? raw.join(', ') : typeof raw === 'string' ? raw.trim() : '';
+    if (value) items.push({ id: field.id, label: field.label, value });
+  }
+  return items;
+}
+
 /** Closing terms need both explicit confirmations before finishing. */
 export function canFinishTerms(confirmations: readonly boolean[]): boolean {
   return confirmations.length === 2 && confirmations.every(Boolean);

@@ -13,6 +13,8 @@ export interface DemoPatientRecord {
   name: string;
   initials: string;
   answers: DemoAnswers;
+  /** Rascunho criado automaticamente assim que o nome é digitado. */
+  draft?: boolean;
 }
 
 export interface DemoHistoryEntry {

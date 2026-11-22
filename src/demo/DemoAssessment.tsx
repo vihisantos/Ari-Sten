@@ -19,6 +19,9 @@ import { sppbPages } from '../assessment/sppb';
 import { MocaPreview } from '../components/MocaPreview';
 import { SppbPreview } from '../components/SppbPreview';
 import { SilhouettesDemo } from '../components/SilhouettesDemo';
+import { VisuospatialTrail } from '../components/VisuospatialTrail';
+import { VisuospatialCube } from '../components/VisuospatialCube';
+import { PatientContextCard } from './PatientContextCard';
 import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import {
   applyAnswer,
@@ -39,7 +42,12 @@ import {
 } from './assessment-flow';
 import type { DemoAnswerValue, DemoAnswers } from './data';
 import { moduleIconFor } from './module-picker';
-import { ageFromBirthDate, applyBirthDateAnswer, canFinishPatient } from './patient-flow';
+import {
+  ageFromBirthDate,
+  applyBirthDateAnswer,
+  canFinishPatient,
+  patientNameFromAnswers,
+} from './patient-flow';
 import { sociodemographicPresentation } from './question-presentation';
 
 const developmentModules = new Set(['preensao-palmar', 'tug', 'gds', 'lawton', 'katz']);
@@ -61,7 +69,13 @@ function buildSections(moduleId: string): DemoSection[] {
       id: section.id,
       title: section.title,
       caption: `Página impressa ${section.printedPage} • figura e texto originais`,
-      fields: [{ kind: 'reference', id: section.id, reference: `moca:${section.id}` }],
+      fields: [
+        ...(section.id === 'moca-visuoespacial' ? [
+          { kind: 'interactive' as const, id: 'moca-trilha', interactive: 'visuospatial-trail' as const },
+          { kind: 'interactive' as const, id: 'moca-cubo', interactive: 'visuospatial-cube' as const },
+        ] : []),
+        { kind: 'reference', id: section.id, reference: `moca:${section.id}` },
+      ],
     }));
   }
   if (moduleId === 'charlson') {
@@ -176,9 +190,6 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>) {
     headerTitleText: { flex: 1, gap: 3 },
     heading: { color: colors.brand.white, fontSize: 21, fontWeight: '800' },
     caption: { color: '#D2ECED', fontSize: 12, lineHeight: 18 },
-    patientChip: { alignSelf: 'flex-start', backgroundColor: '#12596A', borderRadius: 10,
-      paddingVertical: 5, paddingHorizontal: 9 },
-    patientChipText: { color: '#D2ECED', fontSize: 11, fontWeight: '700' },
     progressTrack: { height: 6, borderRadius: 6, backgroundColor: '#12596A', overflow: 'hidden' },
     progressFill: { height: 6, borderRadius: 6, backgroundColor: colors.brand.turquoise },
     headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
@@ -255,6 +266,7 @@ export function DemoAssessment({
   onFinish,
   onCancel,
   onComplete,
+  onDrawingFocusChange,
 }: {
   scheme: ColorScheme;
   answers: DemoAnswers;
@@ -266,6 +278,7 @@ export function DemoAssessment({
   onFinish?: (answers: DemoAnswers) => void;
   onCancel?: () => void;
   onComplete?: () => void;
+  onDrawingFocusChange?: (active: boolean) => void;
 }) {
   const { width } = useWindowDimensions();
   const budget = width >= 800 ? 5 : 3;
@@ -356,6 +369,12 @@ export function DemoAssessment({
         <Text style={styles.development}>Texto original reproduzido. Nenhuma pontuação ou interpretação clínica foi calculada nesta demonstração.</Text>
       </>;
     }
+    if (field.kind === 'interactive') {
+      if (field.interactive === 'visuospatial-trail') {
+        return <VisuospatialTrail onDrawingFocusChange={onDrawingFocusChange} />;
+      }
+      return <VisuospatialCube onDone={goNext} onDrawingFocusChange={onDrawingFocusChange} />;
+    }
     if (field.kind === 'text') {
       const stored = field.computed === 'age'
         ? ageFromBirthDate(answers['socio-q04'])
@@ -426,6 +445,11 @@ export function DemoAssessment({
   }
 
   return <View style={styles.container}>
+    <PatientContextCard
+      name={patientName ?? patientNameFromAnswers(answers)}
+      answers={answers}
+      phase={registration ? 'cadastro' : 'avaliacao'}
+    />
     <View style={styles.header}>
       <View style={styles.headerTop}>
         <Text style={styles.eyebrow}>
@@ -447,9 +471,6 @@ export function DemoAssessment({
           </Text>
         </View>
       </View>
-      {!registration && patientName ? <View style={styles.patientChip}>
-        <Text style={styles.patientChipText}>{patientName}</Text>
-      </View> : null}
       <View style={styles.progressTrack} accessibilityLabel={`Progresso ${Math.round(progress)} por cento`}>
         <View style={[styles.progressFill, { width: `${progress}%` }]} />
       </View>

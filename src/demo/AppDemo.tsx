@@ -84,6 +84,7 @@ function makeStyles(
     topLogo: { width: 52, height: 52 },
     topName: { fontSize: 23, fontWeight: '800', color: colors.brand.white },
     topCaption: { fontSize: 11, letterSpacing: 1.2, color: '#D2ECED' },
+    topPatient: { fontSize: 12, fontWeight: '800', color: colors.brand.white, marginTop: 2 },
     topbarActions: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 10 },
     themeToggle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
       backgroundColor: 'rgba(255,255,255,0.16)' },
@@ -260,6 +261,7 @@ interface ContentProps {
   setAnswers: React.Dispatch<React.SetStateAction<DemoAnswers>>;
   setScreen: (screen: DemoScreen) => void;
   setOverride: React.Dispatch<React.SetStateAction<'light' | 'dark' | null>>;
+  setDrawingActive: React.Dispatch<React.SetStateAction<boolean>>;
   patients: DemoPatientRecord[];
   history: DemoHistoryEntry[];
   currentPatient: DemoPatientRecord | null;
@@ -288,6 +290,7 @@ function Content({
   setAnswers,
   setScreen,
   setOverride,
+  setDrawingActive,
   patients,
   history,
   currentPatient,
@@ -338,11 +341,14 @@ function Content({
           <View style={styles.avatar}><Text style={styles.avatarText}>{patient.initials}</Text></View>
           <View style={styles.patientDetails}>
             <Text style={styles.recordName}>{patient.name}</Text>
-            <Text style={styles.meta}>Cadastro sociodemográfico concluído nesta sessão.</Text>
+            <Text style={styles.meta}>{patient.draft
+              ? 'Rascunho • os dados aparecem no cartão do paciente enquanto são preenchidos.'
+              : 'Cadastro sociodemográfico concluído nesta sessão.'}</Text>
             <Text style={styles.stageChip}>
-              {assessmentDone && currentPatient?.id === patient.id
-                ? 'AVALIAÇÃO CONCLUÍDA'
-                : currentPatient?.id === patient.id ? 'AVALIAÇÃO ATUAL' : 'PRONTO PARA AVALIAR'}
+              {patient.draft ? 'CARTÃO ATUALIZANDO'
+                : assessmentDone && currentPatient?.id === patient.id
+                  ? 'AVALIAÇÃO CONCLUÍDA'
+                  : currentPatient?.id === patient.id ? 'AVALIAÇÃO ATUAL' : 'PRONTO PARA AVALIAR'}
             </Text>
           </View>
         </View>
@@ -400,6 +406,7 @@ function Content({
         startModuleIndex={assessmentStartModule}
         patientName={currentPatient?.name}
         onComplete={onAssessmentComplete}
+        onDrawingFocusChange={setDrawingActive}
       />
     </>;
   }
@@ -507,6 +514,7 @@ function DemoShell() {
   const [assessmentKey, setAssessmentKey] = useState(0);
   const [assessmentStartModule, setAssessmentStartModule] = useState(0);
   const [assessmentDone, setAssessmentDone] = useState(false);
+  const [drawingActive, setDrawingActive] = useState(false);
   const scheme = override ?? (systemScheme === 'dark' ? 'dark' : 'light');
   const theme = useMemo(() => getThemeColors(scheme), [scheme]);
   const wide = width >= 800;
@@ -516,6 +524,7 @@ function DemoShell() {
     [theme, scheme, wide, compact, bottomInset],
   );
   const fade = useRef(new Animated.Value(1)).current;
+  const draftPatientId = useRef<string | null>(null);
   const selectedScreen: DemoScreen = screen === 'novo-paciente'
     ? 'pacientes'
     : isAssessmentStage(screen) ? 'avaliacoes' : screen;
@@ -525,12 +534,35 @@ function DemoShell() {
     Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true }).start();
   }, [screen, fade]);
 
+  /**
+   * O cartão do paciente "salva" em memória no momento em que o nome aparece.
+   * O mesmo rascunho é atualizado a cada resposta; nada sai desta sessão.
+   */
+  useEffect(() => {
+    const name = patientNameFromAnswers(answers);
+    if (!name) return;
+    const id = draftPatientId.current ?? nextPatientId(patients.length);
+    draftPatientId.current = id;
+    const record: DemoPatientRecord = {
+      id,
+      name,
+      initials: patientInitialsFromName(name),
+      answers,
+      draft: screen === 'novo-paciente',
+    };
+    setCurrentPatient(current => current?.id === id ? { ...current, ...record } : record);
+    setPatients(current => current.some(patient => patient.id === id)
+      ? current.map(patient => patient.id === id ? record : patient)
+      : [...current, record]);
+  }, [answers, patients.length, screen]);
+
   function openProfile() {
     setProfileReturn(profileReturnScreen(screen));
     setScreen('perfil');
   }
 
   function openNewPatient() {
+    draftPatientId.current = null;
     setAnswers({});
     setCurrentPatient(null);
     setAssessmentStartModule(0);
@@ -627,7 +659,12 @@ function DemoShell() {
       <View style={styles.content}>
         {!wide && <View style={styles.topbar}>
           <Image source={originalMark} accessibilityLabel="Logo oficial Ari Sten" resizeMode="contain" style={styles.topLogo} />
-          <View><Text style={styles.topName}>Ari Sten</Text><Text style={styles.topCaption}>AVALIAÇÃO CLÍNICA</Text></View>
+          <View>
+            <Text style={styles.topName}>Ari Sten</Text>
+            <Text style={styles.topCaption}>AVALIAÇÃO FISIOTERAPÊUTICA</Text>
+            <Text style={styles.topPatient}>{currentPatient?.name ?? 'Paciente de demonstração'}</Text>
+            <Text style={styles.topCaption}>RASCUNHO LOCAL • EM ANDAMENTO</Text>
+          </View>
           <View style={styles.topbarActions}>
             <TouchableOpacity
               accessibilityRole="button"
@@ -644,13 +681,14 @@ function DemoShell() {
             </TouchableOpacity>
           </View>
         </View>}
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={styles.scroll} scrollEnabled={!drawingActive}>
           <View style={styles.demoBanner} accessibilityRole="text">
             <Text style={styles.demoBannerText}>MODO DEMONSTRAÇÃO • DADOS FICTÍCIOS</Text>
           </View>
           <Animated.View style={{ opacity: fade, gap: wide ? 22 : 18 }}>
             <Content screen={screen} scheme={scheme} styles={styles} answers={answers}
               setAnswers={setAnswers} setScreen={setScreen} setOverride={setOverride}
+              setDrawingActive={setDrawingActive}
               patients={patients} history={history} currentPatient={currentPatient}
               assessmentKey={assessmentKey} assessmentStartModule={assessmentStartModule}
               assessmentDone={assessmentDone}

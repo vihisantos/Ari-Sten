@@ -73,7 +73,12 @@ export type DemoField =
       icons?: readonly DemoIconName[];
       reveals?: readonly DemoRevealField[];
     }
-  | { kind: 'reference'; id: string; reference: string };
+  | { kind: 'reference'; id: string; reference: string }
+  | {
+      kind: 'interactive';
+      id: string;
+      interactive: 'visuospatial-trail' | 'visuospatial-cube';
+    };
 
 export type DemoTextField = Extract<DemoField, { kind: 'text' }>;
 export type DemoChoiceField = Extract<DemoField, { kind: 'radio' | 'check' }>;
@@ -148,7 +153,7 @@ export function revealedFields(field: DemoField, answers: DemoAnswers): DemoFiel
  * alone so a frame never requires excessive scrolling. Infinity means "own page".
  */
 export function fieldWeight(field: DemoField): number {
-  if (field.kind === 'reference') return Number.POSITIVE_INFINITY;
+  if (field.kind === 'reference' || field.kind === 'interactive') return Number.POSITIVE_INFINITY;
   if (field.kind === 'check') {
     if (field.options.length > 6) return Number.POSITIVE_INFINITY;
     return field.options.length > 4 ? 2 : 1;
