@@ -23,6 +23,8 @@ const navigation: { id: Screen; label: string }[] = [
   { id: 'configuracoes', label: 'Configurações' },
 ];
 
+// React Native loads bundled static image assets through require().
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const originalMark = require('./assets/branding/ari-sten-mark-original.png');
 
 export default function App() {
