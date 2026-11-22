@@ -15,6 +15,7 @@ import { colors, getThemeColors } from './src/theme/colors';
 import { PatientsScreen } from './src/components/PatientsScreen';
 import { AssessmentPreview } from './src/components/AssessmentPreview';
 import { ProfessorProfileScreen } from './src/components/ProfessorProfileScreen';
+import { WelcomeHero } from './src/components/WelcomeHero';
 
 type Screen = 'inicio' | 'pacientes' | 'avaliacoes' | 'historico' | 'configuracoes';
 
@@ -98,13 +99,7 @@ export default function App() {
       return <>
         <Text style={styles.heading}>Início</Text>
         <Text style={styles.description}>Organize seus atendimentos sem depender da internet.</Text>
-        <View style={styles.card}>
-          <Text style={styles.title}>Bem-vindo, professor!</Text>
-          <Text style={styles.paragraph}>Sua área de avaliação fisioterapêutica está sendo preparada para funcionar totalmente offline.</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => setScreen('avaliacoes')} style={styles.button}>
-            <Text style={styles.buttonText}>Nova avaliação +</Text>
-          </TouchableOpacity>
-        </View>
+        <WelcomeHero scheme={scheme} onStart={() => setScreen('avaliacoes')} />
         <Text style={styles.kicker}>ACESSO RÁPIDO</Text>
         <View style={styles.quickLinks}>
           <QuickLink id="pacientes" title="Pacientes" caption="Consultar e cadastrar →" />

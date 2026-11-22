@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { AssessmentPreview } from './src/components/AssessmentPreview';
+import { WelcomeHero } from './src/components/WelcomeHero';
 import { getThemeColors } from './src/theme/colors';
 
 /** Expo Go-only preview. Never mount patient screens or clinical repositories here. */
@@ -27,25 +28,20 @@ export default function AppExpoGo() {
   });
   return <SafeAreaView style={styles.root}>
     <ScrollView contentContainerStyle={styles.scroll}>
-      <View style={styles.header}>
-        <Text style={styles.name}>Ari Sten</Text>
-        <Text style={styles.subtitle}>Prévia interativa para iPhone • Expo Go</Text>
-        <Text style={styles.subtitle}>Apenas demonstração. Não use dados reais de pacientes.</Text>
-      </View>
       {showAssessments ? <>
         <TouchableOpacity accessibilityRole="button" onPress={() => setShowAssessments(false)}
           style={[styles.button, styles.secondary]}>
           <Text style={styles.secondaryText}>Voltar para início</Text>
         </TouchableOpacity>
         <AssessmentPreview scheme={scheme} />
-      </> : <View style={styles.card}>
-        <Text style={styles.title}>Experimente as avaliações</Text>
-        <Text style={styles.body}>Explore o formulário sociodemográfico e a escala original de nove silhuetas. Escolhas fictícias são armazenadas apenas localmente.</Text>
-        <TouchableOpacity accessibilityRole="button" onPress={() => setShowAssessments(true)} style={styles.button}>
-          <Text style={styles.buttonText}>Abrir demonstração</Text>
-        </TouchableOpacity>
-        <Text style={styles.warning}>Sem cadastro clínico, sem dados pessoais, sem escores e sem backup clínico.</Text>
-      </View>}
+      </> : <>
+        <WelcomeHero scheme={scheme} demo onStart={() => setShowAssessments(true)} />
+        <View style={styles.card}>
+          <Text style={styles.title}>Demonstração segura</Text>
+          <Text style={styles.body}>Formulário e silhuetas para explorar com dados fictícios.</Text>
+          <Text style={styles.warning}>Não use dados reais de pacientes. Sem cadastro clínico, dados pessoais, escores ou backup clínico.</Text>
+        </View>
+      </>}
       <TouchableOpacity accessibilityRole="button"
         onPress={() => setOverride(scheme === 'dark' ? 'light' : 'dark')}
         style={[styles.button, styles.secondary]}>
