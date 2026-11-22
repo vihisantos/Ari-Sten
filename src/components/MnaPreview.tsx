@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { mnaItems, mnaInterpretation, mnaSource } from '../assessment/mna';
+import { mnaOriginalPageUri } from '../assessment/mna-original-page';
 import { getThemeColors, type ColorScheme } from '../theme/colors';
 
 /** Source-faithful, read-only preview: no answers, scores, diagnosis, or patient data. */
@@ -20,6 +21,7 @@ export function MnaPreview({ scheme, itemId }: { scheme: ColorScheme; itemId: st
     score: { color: theme.primary, fontSize: 16, fontWeight: '800', minWidth: 34 },
     warning: { color: theme.error, fontSize: 14, lineHeight: 22 },
     section: { color: theme.text, fontSize: 18, fontWeight: '800' },
+    page: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 8 },
   });
   return <View style={{ gap: 14 }}>
     <Text style={styles.eyebrow}>MNA® • PÁGINA IMPRESSA {mnaSource.printedPage} • DEMONSTRAÇÃO</Text>
@@ -35,6 +37,14 @@ export function MnaPreview({ scheme, itemId }: { scheme: ColorScheme; itemId: st
       </View>)}
     </> : <>
       <Text style={styles.heading}>{mnaInterpretation.title}</Text>
+      <Text style={styles.caption}>Imagem original para conferência. Deslize horizontalmente para visualizar a página completa.</Text>
+      <ScrollView horizontal accessibilityLabel="Página 48 original do MNA para auditoria documental">
+        <View style={styles.page}>
+          <Image source={{ uri: mnaOriginalPageUri }} resizeMode="contain"
+            accessibilityLabel="Página 48 do formulário original do Mini Nutritional Assessment"
+            style={{ width: 520, height: 740 }} />
+        </View>
+      </ScrollView>
       <Text style={styles.caption}>Instruções, subtotais e classificações como impressos no documento original; nenhum cálculo é realizado.</Text>
       {mnaInterpretation.sourceInstructions.map((line, index) =>
         <Text key={index} style={styles.caption}>{line}</Text>)}
