@@ -1,4 +1,5 @@
 /* global require, process */
+/* eslint-disable @typescript-eslint/no-require-imports -- Metro conditional entrypoint uses synchronous require */
 import { registerRootComponent } from 'expo';
 
 // Demo uses a separate entrypoint without clinical patient routes.
