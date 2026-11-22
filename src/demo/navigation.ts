@@ -7,7 +7,9 @@ export type DemoScreen =
   | 'inicio'
   | 'pacientes'
   | 'novo-paciente'
+  | 'escolher-modulo'
   | 'avaliacoes'
+  | 'termos'
   | 'historico'
   | 'configuracoes'
   | 'perfil';
@@ -50,6 +52,11 @@ export function navLabelFor(id: DemoScreen): string {
 /** Pressing a destination always resolves to its stable screen id. */
 export function screenAfterNavPress(current: DemoScreen, pressed: DemoScreen): DemoScreen {
   return demoNavigation.some(item => item.id === pressed) ? pressed : current;
+}
+
+/** Module choice and closing terms belong to the Avaliações tab highlight. */
+export function isAssessmentStage(screen: DemoScreen): boolean {
+  return screen === 'avaliacoes' || screen === 'escolher-modulo' || screen === 'termos';
 }
 
 /** Profile has no tab: remember where it was opened so Voltar can go back. */

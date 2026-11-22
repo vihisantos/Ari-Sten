@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Modal,
   ScrollView,
@@ -10,8 +11,6 @@ import {
   View,
 } from 'react-native';
 import { assessmentModules } from '../assessment/module-order';
-import { sociodemographicQuestions } from '../assessment/sociodemographic';
-import { demoLockedNumbers, demoMultiSelect, demoOptions } from '../assessment/demo-options';
 import { mocaSections } from '../assessment/moca';
 import { charlsonAgeGroups, charlsonConditions, charlsonSections } from '../assessment/charlson';
 import { mnaInterpretation, mnaItems } from '../assessment/mna';
@@ -31,6 +30,7 @@ import {
   nextCursor,
   previousCursor,
   progressFor,
+  revealedFields,
   toggleChoiceAnswer,
   type DemoChoiceField,
   type DemoCursor,
@@ -38,50 +38,23 @@ import {
   type DemoSection,
 } from './assessment-flow';
 import type { DemoAnswerValue, DemoAnswers } from './data';
-import { canFinishPatient } from './patient-flow';
+import { moduleIconFor } from './module-picker';
+import { ageFromBirthDate, applyBirthDateAnswer, canFinishPatient } from './patient-flow';
+import { sociodemographicPresentation } from './question-presentation';
 
-const lockedNumbers: readonly number[] = demoLockedNumbers;
-const dateQuestions = new Set([4]);
-const numericQuestions = new Set([3, 4, 11, 14]);
 const developmentModules = new Set(['preensao-palmar', 'tug', 'gds', 'lawton', 'katz']);
 const fictionalHelper = 'Resposta fictícia. Nada é salvo; não informe dados reais.';
 
-function sociodemographicField(question: {
-  id: string;
-  number: number;
-  sourceText: string;
-}): DemoField {
-  const options = demoOptions[question.number];
-  if (options) {
-    return {
-      kind: demoMultiSelect.has(question.number) ? 'check' : 'radio',
-      id: question.id,
-      label: question.sourceText,
-      options,
-      helper: 'Alternativas reproduzidas do instrumento original. ' + fictionalHelper,
-    };
-  }
-  return {
-    kind: 'text',
-    id: question.id,
-    label: question.sourceText,
-    placeholder: dateQuestions.has(question.number) ? 'dd/mm/aaaa' : 'Somente demonstração',
-    keyboard: numericQuestions.has(question.number) ? 'numeric' : 'default',
-    helper: lockedNumbers.includes(question.number)
-      ? 'Campo do documento original. ' + fictionalHelper
-      : 'Campo livre. ' + fictionalHelper,
-  };
-}
-
 function buildSections(moduleId: string): DemoSection[] {
   if (moduleId === 'sociodemografico') {
-    const groups = new Map<string, DemoField[]>();
-    for (const question of sociodemographicQuestions) {
-      const fields = groups.get(question.section) ?? [];
-      fields.push(sociodemographicField(question));
-      groups.set(question.section, fields);
-    }
-    return [...groups.entries()].map(([title, fields]) => ({ id: title, title, fields }));
+    // Demo presentation is explicit: clean labels, birth date before age and
+    // conditional fields. The clinical transcription catalog stays untouched.
+    return [
+      { id: 'dados-pessoais', title: 'Dados pessoais', fields: sociodemographicPresentation.slice(0, 7) },
+      { id: 'situacao-social', title: 'Situação familiar e social', fields: sociodemographicPresentation.slice(7, 12) },
+      { id: 'condicoes-economicas', title: 'Condições econômicas', fields: sociodemographicPresentation.slice(12, 16) },
+      { id: 'saude-habitos', title: 'Saúde e hábitos', fields: sociodemographicPresentation.slice(16) },
+    ];
   }
   if (moduleId === 'moca') {
     return mocaSections.map(section => ({
@@ -193,28 +166,34 @@ function buildSections(moduleId: string): DemoSection[] {
 function makeStyles(theme: ReturnType<typeof getThemeColors>) {
   return StyleSheet.create({
     container: { gap: 22 },
-    header: { backgroundColor: colors.brand.deepTeal, borderRadius: 18, padding: 20, gap: 12 },
-    eyebrow: { color: colors.brand.turquoise, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
-    heading: { color: colors.brand.white, fontSize: 24, fontWeight: '800' },
-    caption: { color: '#D2ECED', fontSize: 13, lineHeight: 20 },
-    progressTrack: { height: 8, borderRadius: 8, backgroundColor: '#12596A', overflow: 'hidden' },
-    progressFill: { height: 8, borderRadius: 8, backgroundColor: colors.brand.turquoise },
+    header: { backgroundColor: colors.brand.deepTeal, borderRadius: 18, padding: 16, gap: 10 },
+    headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+    eyebrow: { color: colors.brand.turquoise, fontSize: 10, fontWeight: '800', letterSpacing: 1.1 },
+    progressLabel: { color: colors.brand.white, fontSize: 13, fontWeight: '800' },
+    headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    headerIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#12596A',
+      alignItems: 'center', justifyContent: 'center' },
+    headerTitleText: { flex: 1, gap: 3 },
+    heading: { color: colors.brand.white, fontSize: 21, fontWeight: '800' },
+    caption: { color: '#D2ECED', fontSize: 12, lineHeight: 18 },
+    patientChip: { alignSelf: 'flex-start', backgroundColor: '#12596A', borderRadius: 10,
+      paddingVertical: 5, paddingHorizontal: 9 },
+    patientChipText: { color: '#D2ECED', fontSize: 11, fontWeight: '700' },
+    progressTrack: { height: 6, borderRadius: 6, backgroundColor: '#12596A', overflow: 'hidden' },
+    progressFill: { height: 6, borderRadius: 6, backgroundColor: colors.brand.turquoise },
     headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-    indexButton: { borderWidth: 1, borderColor: colors.brand.turquoise, borderRadius: 10,
-      paddingVertical: 9, paddingHorizontal: 14 },
-    indexButtonText: { color: colors.brand.turquoise, fontSize: 13, fontWeight: '800' },
-    sectionStrip: { paddingVertical: 2 },
-    sectionChip: { borderWidth: 1, borderColor: '#12596A', borderRadius: 20, paddingVertical: 8,
-      paddingHorizontal: 13, marginRight: 8 },
+    indexButton: { borderWidth: 1, borderColor: colors.brand.turquoise, borderRadius: 9,
+      paddingVertical: 6, paddingHorizontal: 11 },
+    indexButtonText: { color: colors.brand.turquoise, fontSize: 12, fontWeight: '800' },
+    sectionStrip: { paddingVertical: 1 },
+    sectionChip: { borderWidth: 1, borderColor: '#12596A', borderRadius: 18, paddingVertical: 6,
+      paddingHorizontal: 11, marginRight: 7 },
     sectionChipActive: { backgroundColor: colors.brand.turquoise, borderColor: colors.brand.turquoise },
-    sectionChipText: { color: '#D2ECED', fontSize: 13, fontWeight: '700' },
+    sectionChipText: { color: '#D2ECED', fontSize: 12, fontWeight: '700' },
     sectionChipTextActive: { color: colors.brand.deepTeal },
-    pageStrip: { paddingVertical: 2 },
-    pageChip: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#12596A',
-      alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-    pageChipActive: { backgroundColor: colors.brand.turquoise, borderColor: colors.brand.turquoise },
-    pageChipText: { color: '#D2ECED', fontSize: 14, fontWeight: '800' },
-    pageChipTextActive: { color: colors.brand.deepTeal },
+    pageStrip: { paddingVertical: 3, flexDirection: 'row', alignItems: 'center' },
+    pageDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#12596A', marginRight: 7 },
+    pageDotActive: { width: 18, backgroundColor: colors.brand.turquoise },
     sectionCard: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
       borderRadius: 18, padding: 18, gap: 14 },
     sectionHeading: { color: theme.text, fontSize: 22, fontWeight: '800' },
@@ -222,9 +201,20 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>) {
     field: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border,
       borderRadius: 14, padding: 15, gap: 10 },
     fieldLabel: { color: theme.text, fontSize: 16, fontWeight: '700', lineHeight: 24 },
+    fieldTop: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    fieldIcon: { width: 30, height: 30, borderRadius: 9, backgroundColor: theme.background,
+      alignItems: 'center', justifyContent: 'center' },
     helper: { color: theme.textSecondary, fontSize: 13, lineHeight: 19 },
     input: { minHeight: 50, borderWidth: 1, borderColor: theme.border, borderRadius: 11,
       backgroundColor: theme.surface, color: theme.text, paddingHorizontal: 14, fontSize: 16 },
+    lineInput: { minHeight: 46, borderWidth: 0, borderBottomWidth: 1, borderColor: theme.primary,
+      borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: 0, fontSize: 16 },
+    computedInput: { color: theme.primary, fontWeight: '800' },
+    suggestionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+    suggestionChip: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border,
+      borderRadius: 14, paddingVertical: 6, paddingHorizontal: 10 },
+    suggestionChipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
+    reveal: { marginLeft: 12, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: theme.primary },
     option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48,
       borderWidth: 1, borderColor: theme.border, borderRadius: 11, paddingHorizontal: 13,
       backgroundColor: theme.surface },
@@ -233,6 +223,7 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>) {
       alignItems: 'center', justifyContent: 'center' },
     markerActive: { backgroundColor: theme.primary },
     optionText: { color: theme.text, fontSize: 15, flex: 1, lineHeight: 21 },
+    optionIcon: { width: 22, alignItems: 'center' },
     footer: { flexDirection: 'row', gap: 12 },
     footerButton: { flex: 1, minHeight: 54, borderRadius: 12, alignItems: 'center',
       justifyContent: 'center', backgroundColor: theme.primary },
@@ -263,6 +254,7 @@ export function DemoAssessment({
   patientName,
   onFinish,
   onCancel,
+  onComplete,
 }: {
   scheme: ColorScheme;
   answers: DemoAnswers;
@@ -273,6 +265,7 @@ export function DemoAssessment({
   patientName?: string;
   onFinish?: (answers: DemoAnswers) => void;
   onCancel?: () => void;
+  onComplete?: () => void;
 }) {
   const { width } = useWindowDimensions();
   const budget = width >= 800 ? 5 : 3;
@@ -304,6 +297,10 @@ export function DemoAssessment({
 
   function updateAnswer(id: string, value: DemoAnswerValue) {
     setFormError('');
+    if (id === 'socio-q04') {
+      onAnswersChange(applyBirthDateAnswer(answers, value));
+      return;
+    }
     onAnswersChange(applyAnswer(answers, id, value));
   }
 
@@ -319,6 +316,10 @@ export function DemoAssessment({
         return;
       }
       onFinish?.(answers);
+      return;
+    }
+    if (!registration && atEnd) {
+      onComplete?.();
       return;
     }
     setCursor(current => nextCursor(current, layouts, moduleCount));
@@ -356,20 +357,40 @@ export function DemoAssessment({
       </>;
     }
     if (field.kind === 'text') {
-      const value = answers[field.id];
+      const stored = field.computed === 'age'
+        ? ageFromBirthDate(answers['socio-q04'])
+        : answers[field.id];
       return <>
-        <Text style={styles.fieldLabel}>{field.label}</Text>
+        <View style={styles.fieldTop}>
+          {field.icon ? <View style={styles.fieldIcon}>
+            <Ionicons name={field.icon} size={17} color={theme.primary} importantForAccessibility="no" />
+          </View> : null}
+          <Text style={styles.fieldLabel}>{field.label}</Text>
+        </View>
         <TextInput
           accessibilityLabel={field.label}
-          style={styles.input}
-          value={typeof value === 'string' ? value : ''}
+          style={[styles.input, field.variant === 'line' && styles.lineInput,
+            field.computed && styles.computedInput]}
+          value={typeof stored === 'string' ? stored : ''}
           onChangeText={text => updateAnswer(field.id, text)}
           placeholder={field.placeholder}
           placeholderTextColor={theme.textSecondary}
           keyboardType={field.keyboard}
+          editable={field.editable !== false}
           autoCorrect={false}
           autoCapitalize={field.keyboard === 'numeric' ? 'none' : 'sentences'}
         />
+        {field.suggestions ? <View style={styles.suggestionRow}>
+          {field.suggestions.map(suggestion => <TouchableOpacity
+            key={suggestion}
+            accessibilityRole="button"
+            accessibilityLabel={`Usar ${suggestion}`}
+            onPress={() => updateAnswer(field.id, suggestion)}
+            style={styles.suggestionChip}
+          >
+            <Text style={styles.suggestionChipText}>{suggestion}</Text>
+          </TouchableOpacity>)}
+        </View> : null}
         <Text style={styles.helper}>{field.helper}</Text>
       </>;
     }
@@ -377,8 +398,10 @@ export function DemoAssessment({
     const selectedValues = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
     return <>
       <Text style={styles.fieldLabel}>{field.label}</Text>
-      {field.options.map(option => {
+      {field.options.map((option, optionIndex) => {
         const selected = selectedValues.includes(option);
+        const icon = field.icons?.[optionIndex]
+          ?? (field.kind === 'check' ? 'checkmark-outline' : 'chevron-forward-outline');
         return <TouchableOpacity
           key={option}
           accessibilityRole={field.kind === 'radio' ? 'radio' : 'checkbox'}
@@ -386,26 +409,46 @@ export function DemoAssessment({
           style={[styles.option, selected && styles.optionActive]}
           onPress={() => toggleOption(field, option)}
         >
+          <View style={styles.optionIcon}>
+            <Ionicons name={icon} size={18} color={selected ? theme.primary : theme.textSecondary}
+              importantForAccessibility="no" />
+          </View>
           <View style={[styles.marker, selected && styles.markerActive]} />
           <Text style={styles.optionText}>{option}</Text>
         </TouchableOpacity>;
       })}
       <Text style={styles.helper}>{field.helper}</Text>
+      {revealedFields(field, answers).map(extra => <View key={extra.id} style={styles.reveal}>
+        {renderField(extra)}
+      </View>)}
     </>;
   }
 
   return <View style={styles.container}>
     <View style={styles.header}>
-      <Text style={styles.eyebrow}>
-        {registration ? 'CADASTRO DO PACIENTE • SEM DADOS REAIS' : 'DEMONSTRAÇÃO INTERATIVA • SEM DADOS REAIS'}
-      </Text>
-      <Text style={styles.heading}>{currentModule.title}</Text>
-      <Text style={styles.caption}>
-        {registration
-          ? 'Etapa 1 de 2 • responda nome e dados sociodemográficos antes de iniciar a avaliação'
-          : `Módulo ${moduleIndex + 1} de ${assessmentModules.length} • Páginas ${currentModule.pages} do formulário original`}
-      </Text>
-      {!registration && patientName ? <Text style={styles.caption}>Paciente: {patientName}</Text> : null}
+      <View style={styles.headerTop}>
+        <Text style={styles.eyebrow}>
+          {registration ? 'CADASTRO DO PACIENTE' : `MÓDULO ${moduleIndex + 1} DE ${assessmentModules.length}`}
+        </Text>
+        <Text style={styles.progressLabel}>{Math.round(progress)}%</Text>
+      </View>
+      <View style={styles.headerTitleRow}>
+        <View style={styles.headerIcon}>
+          <Ionicons name={registration ? 'person-outline' : moduleIconFor(currentModule.id)}
+            size={21} color={colors.brand.turquoise} importantForAccessibility="no" />
+        </View>
+        <View style={styles.headerTitleText}>
+          <Text style={styles.heading}>{registration ? 'Dados do paciente' : currentModule.title}</Text>
+          <Text style={styles.caption}>
+            {registration
+              ? 'Preencha os dados para escolher o primeiro módulo.'
+              : 'Avance pelos quadros na ordem do instrumento.'}
+          </Text>
+        </View>
+      </View>
+      {!registration && patientName ? <View style={styles.patientChip}>
+        <Text style={styles.patientChipText}>{patientName}</Text>
+      </View> : null}
       <View style={styles.progressTrack} accessibilityLabel={`Progresso ${Math.round(progress)} por cento`}>
         <View style={[styles.progressFill, { width: `${progress}%` }]} />
       </View>
@@ -427,18 +470,16 @@ export function DemoAssessment({
           <Text style={[styles.sectionChipText, index === sectionIndex && styles.sectionChipTextActive]}>{item.title}</Text>
         </TouchableOpacity>)}
       </ScrollView>
-      {section.pages.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pageStrip}>
+      {section.pages.length > 1 && <View style={styles.pageStrip}>
         {section.pages.map((item, index) => <TouchableOpacity
           key={item.id}
           accessibilityRole="button"
           accessibilityLabel={`Quadro ${index + 1} de ${section.pages.length}`}
           accessibilityState={{ selected: index === pageIndex }}
           onPress={() => setCursor(current => ({ ...current, pageIndex: index }))}
-          style={[styles.pageChip, index === pageIndex && styles.pageChipActive]}
-        >
-          <Text style={[styles.pageChipText, index === pageIndex && styles.pageChipTextActive]}>{index + 1}</Text>
-        </TouchableOpacity>)}
-      </ScrollView>}
+          style={[styles.pageDot, index === pageIndex && styles.pageDotActive]}
+        />)}
+      </View>}
     </View>
 
     <View style={styles.sectionCard}>
@@ -465,11 +506,9 @@ export function DemoAssessment({
           <Text style={styles.footerSecondaryText}>Voltar</Text>
         </TouchableOpacity>
       )}
-      <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: atEnd && !registration }}
-        disabled={atEnd && !registration} onPress={goNext}
-        style={[styles.footerButton, atEnd && !registration && styles.footerDisabled]}>
+      <TouchableOpacity accessibilityRole="button" onPress={goNext} style={styles.footerButton}>
         <Text style={styles.footerText}>
-          {registration && atEnd ? 'Começar avaliação' : 'Continuar'}
+          {registration && atEnd ? 'Escolher módulo' : atEnd ? 'Ver termos' : 'Continuar'}
         </Text>
       </TouchableOpacity>
     </View>

@@ -104,13 +104,13 @@ test('finishing registration creates a local patient and starts the remaining as
   assert.match(demo, /nextPatientId\(patients\.length\)/);
   assert.match(demo, /setPatients\(current => \[\.\.\.current, record\]\)/);
   assert.match(demo, /setCurrentPatient\(record\)/);
-  assert.match(demo, /Avaliação iniciada/);
-  assert.match(demo, /Cadastro sociodemográfico concluído/);
-  assert.match(demo, /setScreen\('avaliacoes'\)/);
+  assert.match(demo, /Cadastro concluído/);
+  assert.match(demo, /Escolha o primeiro módulo/);
+  assert.match(demo, /setScreen\('escolher-modulo'\)/);
   assert.match(demo, /onFinishRegistration=\{finishRegistration\}/);
   assert.match(demo, /onNewPatient=\{openNewPatient\}/);
   assert.match(demo, /onCancelRegistration=\{cancelRegistration\}/);
-  assert.match(demo, /selectedScreen: DemoScreen = screen === 'novo-paciente' \? 'pacientes' : screen/);
+  assert.match(demo, /isAssessmentStage\(screen\) \? 'avaliacoes' : screen/);
 });
 
 test('demo supports light and dark themes', () => {

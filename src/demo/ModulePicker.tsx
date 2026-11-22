@@ -1,0 +1,112 @@
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
+import { demoModuleChoices } from './module-picker';
+
+/** Demo-only step between registration and the assessment itself. */
+export function ModulePicker({
+  scheme,
+  patientName,
+  onSelect,
+  onBack,
+}: {
+  scheme: ColorScheme;
+  patientName?: string;
+  onSelect: (index: number) => void;
+  onBack: () => void;
+}) {
+  const { width } = useWindowDimensions();
+  const wide = width >= 800;
+  const theme = useMemo(() => getThemeColors(scheme), [scheme]);
+  const styles = useMemo(() => makeStyles(theme, wide), [theme, wide]);
+
+  return <View style={styles.container}>
+    <View style={styles.intro}>
+      <View style={styles.introIcon}>
+        <Ionicons name="apps-outline" size={24} color={colors.brand.turquoise} importantForAccessibility="no" />
+      </View>
+      <View style={styles.introText}>
+        <Text style={styles.heading}>Por onde vamos começar?</Text>
+        <Text style={styles.description}>
+          Escolha o primeiro módulo para {patientName ?? 'este paciente'}. A demonstração segue a ordem original até o último e termina nos termos.
+        </Text>
+      </View>
+    </View>
+
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar ao cadastro"
+      onPress={onBack} style={styles.back}>
+      <Ionicons name="arrow-back" size={18} color={theme.primary} importantForAccessibility="no" />
+      <Text style={styles.backText}>Voltar ao cadastro</Text>
+    </TouchableOpacity>
+
+    <View style={styles.grid}>
+      {demoModuleChoices.map(choice => <TouchableOpacity
+        key={choice.id}
+        accessibilityRole="button"
+        accessibilityLabel={`Começar no módulo ${choice.index + 1}: ${choice.title}`}
+        onPress={() => onSelect(choice.index)}
+        style={styles.card}
+      >
+        <View style={styles.cardTop}>
+          <View style={styles.iconBubble}>
+            <Ionicons name={choice.icon} size={22} color={colors.brand.turquoise} importantForAccessibility="no" />
+          </View>
+          <Text style={styles.index}>{String(choice.index + 1).padStart(2, '0')}</Text>
+        </View>
+        <Text style={styles.cardTitle}>{choice.title}</Text>
+        <Text style={styles.cardCaption}>{choice.caption}</Text>
+        <View style={styles.cardFooter}>
+          <Text style={styles.pages}>{choice.pages}</Text>
+          <Text style={styles.start}>Começar aqui</Text>
+        </View>
+        <Ionicons name="chevron-forward-outline" size={18} color={theme.primary}
+          importantForAccessibility="no" />
+      </TouchableOpacity>)}
+    </View>
+
+    <Text style={styles.note}>
+      Não é necessário responder tudo de uma vez: os quadros já vêm separados e o progresso acompanha a sequência escolhida.
+    </Text>
+  </View>;
+}
+
+function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
+  return StyleSheet.create({
+    container: { gap: 20 },
+    intro: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+    introIcon: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.brand.deepTeal,
+      alignItems: 'center', justifyContent: 'center' },
+    introText: { flex: 1, gap: 6 },
+    heading: { color: theme.text, fontSize: wide ? 27 : 23, fontWeight: '800' },
+    description: { color: theme.textSecondary, fontSize: 14, lineHeight: 21 },
+    back: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', minHeight: 44 },
+    backText: { color: theme.primary, fontSize: 14, fontWeight: '700' },
+    grid: { flexDirection: wide ? 'row' : 'column', flexWrap: wide ? 'wrap' : 'nowrap', gap: 14 },
+    card: {
+      width: wide ? '48%' : '100%',
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 18,
+      padding: 17,
+      gap: 9,
+      minHeight: wide ? 168 : 152,
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 4,
+      elevation: 2,
+    },
+    cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    iconBubble: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.background,
+      alignItems: 'center', justifyContent: 'center' },
+    index: { color: theme.textSecondary, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+    cardTitle: { color: theme.text, fontSize: 17, fontWeight: '800' },
+    cardCaption: { color: theme.textSecondary, fontSize: 13, lineHeight: 19 },
+    cardFooter: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 'auto' },
+    pages: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
+    start: { color: theme.primary, fontSize: 13, fontWeight: '800' },
+    note: { color: theme.textSecondary, fontSize: 13, lineHeight: 20 },
+  });
+}

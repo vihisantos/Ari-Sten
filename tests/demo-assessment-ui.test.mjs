@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
+import { revealedFields } from '../src/demo/assessment-flow.ts';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const shell = read('src/demo/AppDemo.tsx');
 const assessment = read('src/demo/DemoAssessment.tsx');
 const flow = read('src/demo/assessment-flow.ts');
 const data = read('src/demo/data.ts');
+const presentation = read('src/demo/question-presentation.ts');
 const config = read('app.config.js');
 const clinicalConfig = read('app.json');
 
@@ -24,7 +26,6 @@ test('assessment uses native inputs instead of read-only transcriptions', () => 
 
 test('questions and choices are read from the original catalogs without rewriting', () => {
   for (const [catalog, symbol] of [
-    ['sociodemographic', 'sociodemographicQuestions'],
     ['moca', 'mocaSections'],
     ['charlson', 'charlsonSections'],
     ['mna', 'mnaItems'],
@@ -34,8 +35,9 @@ test('questions and choices are read from the original catalogs without rewritin
     assert.match(assessment, new RegExp(`from '\\.\\.\\/assessment\\/${catalog}'`), 'Missing catalog: ' + catalog);
     assert.ok(assessment.includes(symbol), 'Missing catalog symbol: ' + symbol);
   }
-  assert.match(assessment, /for \(const question of sociodemographicQuestions\)/);
-  assert.match(assessment, /label: question\.sourceText/);
+  assert.match(presentation, /from '\.\.\/assessment\/sociodemographic'/);
+  assert.match(presentation, /sociodemographicQuestions/);
+  assert.match(assessment, /sociodemographicPresentation/);
   assert.match(assessment, /mnaItems\.filter\(item => item\.section === name\)/);
   assert.match(assessment, /label: `\$\{item\.letter\}\. \$\{item\.prompt\}`/);
   assert.match(assessment, /options: item\.options\.map\(option => option\.text\)/);
@@ -47,8 +49,8 @@ test('questions and choices are read from the original catalogs without rewritin
 });
 
 test('sections keep document order and expose header progress', () => {
-  assert.match(assessment, /groups\.get\(question\.section\)/);
-  assert.match(assessment, /\[\.\.\.groups\.entries\(\)\]\.map/);
+  assert.match(assessment, /sociodemographicPresentation\.slice\(0, 7\)/);
+  assert.match(assessment, /sociodemographicPresentation\.slice\(7, 12\)/);
   assert.match(assessment, /mocaSections\.map\(section =>/);
   assert.match(assessment, /\[49, 50\]\.map\(page =>/);
   assert.match(assessment, /sppbPages\.map\(page =>/);
@@ -86,7 +88,8 @@ test('footer navigation delegates Voltar and Continuar to tested transitions', (
   assert.match(assessment, />Voltar</);
   assert.match(assessment, /'Continuar'/);
   assert.match(assessment, /disabled=\{atStart\}/);
-  assert.match(assessment, /disabled=\{atEnd && !registration\}/);
+  assert.match(assessment, /onComplete\?\.\(\)/);
+  assert.match(assessment, /atEnd \? 'Ver termos' : 'Continuar'/);
   assert.match(assessment, /function goNext\(\)/);
   assert.match(assessment, /function goBack\(\)/);
   assert.match(assessment, /nextCursor\(current, layouts, moduleCount\)/);
@@ -159,11 +162,12 @@ test('new patient registration reuses the sociodemographic frame flow', () => {
   assert.match(assessment, /const registration = mode === 'cadastro'/);
   assert.match(assessment, /const moduleCount = registration \? 1 : assessmentModules\.length/);
   assert.match(assessment, /canFinishPatient\(answers\)/);
-  assert.match(assessment, /Começar avaliação/);
+  assert.match(assessment, /'Escolher módulo'/);
   assert.match(assessment, /Informe o nome do paciente para continuar\./);
   assert.match(assessment, /accessibilityRole="alert"/);
-  assert.match(shell, /setAssessmentStartModule\(1\)/);
+  assert.match(shell, /setScreen\('escolher-modulo'\)/);
   assert.match(shell, /key=\{`avaliacao-\$\{assessmentKey\}`\}/);
+  assert.match(shell, /onComplete=\{onAssessmentComplete\}/);
 });
 
 test('cards have comfortable breathing room on small screens', () => {
@@ -174,4 +178,31 @@ test('cards have comfortable breathing room on small screens', () => {
   assert.match(shell, /patientDetails: \{ flex: 1, gap: 9 \}/);
   assert.match(shell, /padding: wide \? 23 : 19, gap: 14/);
   assert.match(assessment, /container: \{ gap: 22 \}/);
+});
+
+test('registration uses clean labels, line inputs and conditional fields', () => {
+  assert.match(presentation, /presentationCoversCatalog/);
+  assert.match(presentation, /sociodemographicQuestions/);
+  assert.ok(presentation.indexOf("'socio-q04'") < presentation.indexOf("'socio-q03'"));
+  assert.doesNotMatch(presentation, /_{2,}|☐/);
+  assert.doesNotMatch(presentation, /Resposta fictícia|Não informe dados reais/);
+  assert.match(presentation, /'Nome:'[\s\S]*?'Nome completo conforme documento'/);
+  assert.match(presentation, /variant: 'line'/);
+  assert.match(presentation, /'male-outline', 'female-outline', 'person-outline'/);
+  assert.match(presentation, /function numberField[\s\S]*?'numeric'/);
+  assert.match(presentation, /numberField\('socio-q08-quantidade'/);
+  assert.match(presentation, /suggestions: religionSuggestions/);
+
+  const sex = {
+    kind: 'radio',
+    id: 'socio-q02',
+    label: 'Sexo:',
+    options: ['Masculino', 'Feminino', 'Outro'],
+    helper: 'Selecione uma opção.',
+    reveals: [{ option: 'Outro', field: { kind: 'text', id: 'socio-q02-outro' } }],
+  };
+  assert.equal(revealedFields(sex, { 'socio-q02': 'Outro' }).length, 1);
+  assert.equal(revealedFields(sex, { 'socio-q02': 'Feminino' }).length, 0);
+  assert.match(assessment, /<Ionicons name=\{field\.icon\}/);
+  assert.match(assessment, /field\.icons\?\.\[optionIndex\]/);
 });

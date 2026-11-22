@@ -18,6 +18,8 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { WelcomeHero } from '../components/WelcomeHero';
 import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { DemoAssessment } from './DemoAssessment';
+import { DemoTerms } from './DemoTerms';
+import { ModulePicker } from './ModulePicker';
 import {
   demoNotice,
   demoProfessor,
@@ -27,11 +29,13 @@ import {
 } from './data';
 import {
   demoNavigation,
+  isAssessmentStage,
   isNavSelected,
   profileReturnScreen,
   type DemoNavItem,
   type DemoScreen,
 } from './navigation';
+import { demoModuleChoices } from './module-picker';
 import {
   canFinishPatient,
   nextPatientId,
@@ -261,10 +265,15 @@ interface ContentProps {
   currentPatient: DemoPatientRecord | null;
   assessmentKey: number;
   assessmentStartModule: number;
+  assessmentDone: boolean;
   onBack: () => void;
   onNewPatient: () => void;
   onCancelRegistration: () => void;
   onFinishRegistration: (answers: DemoAnswers) => void;
+  onChooseModule: (index: number) => void;
+  onAssessmentComplete: () => void;
+  onFinishAssessment: () => void;
+  onRestartAssessment: () => void;
 }
 
 /**
@@ -284,10 +293,15 @@ function Content({
   currentPatient,
   assessmentKey,
   assessmentStartModule,
+  assessmentDone,
   onBack,
   onNewPatient,
   onCancelRegistration,
   onFinishRegistration,
+  onChooseModule,
+  onAssessmentComplete,
+  onFinishAssessment,
+  onRestartAssessment,
 }: ContentProps) {
   const theme = getThemeColors(scheme);
   if (screen === 'inicio') {
@@ -325,7 +339,11 @@ function Content({
           <View style={styles.patientDetails}>
             <Text style={styles.recordName}>{patient.name}</Text>
             <Text style={styles.meta}>Cadastro sociodemográfico concluído nesta sessão.</Text>
-            <Text style={styles.stageChip}>{currentPatient?.id === patient.id ? 'AVALIAÇÃO ATUAL' : 'PRONTO PARA AVALIAR'}</Text>
+            <Text style={styles.stageChip}>
+              {assessmentDone && currentPatient?.id === patient.id
+                ? 'AVALIAÇÃO CONCLUÍDA'
+                : currentPatient?.id === patient.id ? 'AVALIAÇÃO ATUAL' : 'PRONTO PARA AVALIAR'}
+            </Text>
           </View>
         </View>
       </View>)}
@@ -348,7 +366,30 @@ function Content({
       />
     </>;
   }
+  if (screen === 'escolher-modulo') {
+    return <ModulePicker
+      scheme={scheme}
+      patientName={currentPatient?.name}
+      onSelect={onChooseModule}
+      onBack={() => setScreen('novo-paciente')}
+    />;
+  }
   if (screen === 'avaliacoes') {
+    if (assessmentDone) {
+      return <>
+        <View style={styles.card}>
+          <Text style={styles.stageChip}>AVALIAÇÃO CONCLUÍDA NESTA SESSÃO</Text>
+          <Text style={styles.title}>Tudo pronto por aqui</Text>
+          <Text style={styles.paragraph}>
+            Os termos foram confirmados para {currentPatient?.name ?? 'o paciente'}. O histórico registra a conclusão; nada foi salvo fora da memória.
+          </Text>
+          <TouchableOpacity accessibilityRole="button" onPress={onRestartAssessment} style={styles.button}>
+            <Ionicons name="refresh-outline" size={19} color={theme.primaryText} />
+            <Text style={styles.buttonText}>Refazer avaliação</Text>
+          </TouchableOpacity>
+        </View>
+      </>;
+    }
     return <>
       <Text style={styles.stageChip}>12 MÓDULOS • FORMULÁRIOS INTERATIVOS • NÃO INFORME DADOS REAIS</Text>
       <DemoAssessment
@@ -358,8 +399,17 @@ function Content({
         onAnswersChange={setAnswers}
         startModuleIndex={assessmentStartModule}
         patientName={currentPatient?.name}
+        onComplete={onAssessmentComplete}
       />
     </>;
+  }
+  if (screen === 'termos') {
+    return <DemoTerms
+      scheme={scheme}
+      patientName={currentPatient?.name}
+      onBack={() => setScreen('avaliacoes')}
+      onConfirm={onFinishAssessment}
+    />;
   }
   if (screen === 'historico') {
     return <>
@@ -456,6 +506,7 @@ function DemoShell() {
   const [currentPatient, setCurrentPatient] = useState<DemoPatientRecord | null>(null);
   const [assessmentKey, setAssessmentKey] = useState(0);
   const [assessmentStartModule, setAssessmentStartModule] = useState(0);
+  const [assessmentDone, setAssessmentDone] = useState(false);
   const scheme = override ?? (systemScheme === 'dark' ? 'dark' : 'light');
   const theme = useMemo(() => getThemeColors(scheme), [scheme]);
   const wide = width >= 800;
@@ -465,7 +516,9 @@ function DemoShell() {
     [theme, scheme, wide, compact, bottomInset],
   );
   const fade = useRef(new Animated.Value(1)).current;
-  const selectedScreen: DemoScreen = screen === 'novo-paciente' ? 'pacientes' : screen;
+  const selectedScreen: DemoScreen = screen === 'novo-paciente'
+    ? 'pacientes'
+    : isAssessmentStage(screen) ? 'avaliacoes' : screen;
 
   useEffect(() => {
     fade.setValue(0.72);
@@ -482,6 +535,7 @@ function DemoShell() {
     setCurrentPatient(null);
     setAssessmentStartModule(0);
     setAssessmentKey(key => key + 1);
+    setAssessmentDone(false);
     setScreen('novo-paciente');
   }
 
@@ -493,25 +547,66 @@ function DemoShell() {
   function finishRegistration(finishedAnswers: DemoAnswers) {
     if (!canFinishPatient(finishedAnswers)) return;
     const name = patientNameFromAnswers(finishedAnswers);
-    const record: DemoPatientRecord = {
+    // Revisiting the registration from the module picker reuses the same local
+    // record instead of creating a duplicate patient.
+    const existing = currentPatient?.name === name ? currentPatient : null;
+    const record: DemoPatientRecord = existing ?? {
       id: nextPatientId(patients.length),
       name,
       initials: patientInitialsFromName(name),
       answers: finishedAnswers,
     };
-    setPatients(current => [...current, record]);
+    if (!existing) setPatients(current => [...current, record]);
     setCurrentPatient(record);
     setHistory(current => [{
       id: `historico-${record.id}`,
       patient: record.name,
-      module: 'Avaliação iniciada',
+      module: 'Cadastro concluído',
       when: 'Nesta sessão',
-      state: 'Cadastro sociodemográfico concluído',
-    }, ...current]);
+      state: 'Escolha o primeiro módulo',
+    }, ...current.filter(entry => entry.id !== `historico-${record.id}`)]);
     setAnswers(finishedAnswers);
-    setAssessmentStartModule(1);
+    setAssessmentStartModule(0);
+    setAssessmentDone(false);
     setAssessmentKey(key => key + 1);
+    setScreen('escolher-modulo');
+  }
+
+  function chooseModule(index: number) {
+    if (!currentPatient) return;
+    const choice = demoModuleChoices[index];
+    if (!choice) return;
+    const entryId = `avaliacao-${currentPatient.id}`;
+    setAssessmentStartModule(index);
+    setAssessmentDone(false);
+    setAssessmentKey(key => key + 1);
+    setHistory(current => [{
+      id: entryId,
+      patient: currentPatient.name,
+      module: `Avaliação • ${choice.title}`,
+      when: 'Nesta sessão',
+      state: 'Em andamento',
+    }, ...current.filter(entry => entry.id !== entryId)]);
     setScreen('avaliacoes');
+  }
+
+  function assessmentComplete() {
+    setScreen('termos');
+  }
+
+  function finishAssessment() {
+    if (!currentPatient) return;
+    const entryId = `avaliacao-${currentPatient.id}`;
+    setHistory(current => current.map(entry => entry.id === entryId
+      ? { ...entry, state: 'Concluída • termos aceitos' }
+      : entry));
+    setAssessmentDone(true);
+    setScreen('historico');
+  }
+
+  function restartAssessment() {
+    setAssessmentDone(false);
+    setScreen('escolher-modulo');
   }
 
   return <SafeAreaView style={styles.root}>
@@ -558,10 +653,15 @@ function DemoShell() {
               setAnswers={setAnswers} setScreen={setScreen} setOverride={setOverride}
               patients={patients} history={history} currentPatient={currentPatient}
               assessmentKey={assessmentKey} assessmentStartModule={assessmentStartModule}
+              assessmentDone={assessmentDone}
               onBack={() => setScreen(profileReturn)}
               onNewPatient={openNewPatient}
               onCancelRegistration={cancelRegistration}
-              onFinishRegistration={finishRegistration} />
+              onFinishRegistration={finishRegistration}
+              onChooseModule={chooseModule}
+              onAssessmentComplete={assessmentComplete}
+              onFinishAssessment={finishAssessment}
+              onRestartAssessment={restartAssessment} />
           </Animated.View>
         </ScrollView>
         {!wide && <View style={styles.bottomNav} accessibilityLabel="Navegação principal">
