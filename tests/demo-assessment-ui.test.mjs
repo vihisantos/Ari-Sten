@@ -6,6 +6,7 @@ import { URL } from 'node:url';
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const shell = read('src/demo/AppDemo.tsx');
 const assessment = read('src/demo/DemoAssessment.tsx');
+const flow = read('src/demo/assessment-flow.ts');
 const data = read('src/demo/data.ts');
 const config = read('app.config.js');
 const clinicalConfig = read('app.json');
@@ -57,16 +58,42 @@ test('sections keep document order and expose header progress', () => {
   assert.match(assessment, /scroll horizontal|horizontal showsHorizontalScrollIndicator=\{false\}/);
 });
 
-test('footer navigation uses Voltar and Continuar with disabled boundaries', () => {
+test('shell component identities and styles stay stable while answers change', () => {
+  assert.match(shell, /^function NavButton\(/m);
+  assert.match(shell, /^function QuickLink\(/m);
+  assert.match(shell, /^function Content\(/m);
+  assert.doesNotMatch(shell, /function AppDemo\(\)[\s\S]*function (NavButton|QuickLink|Content)\(/);
+  assert.match(shell, /const styles = useMemo\(\(\) => makeStyles\(theme, wide\), \[theme, wide\]\)/);
+  assert.match(shell, /<Content screen=\{screen\}/);
+  assert.match(assessment, /const styles = useMemo\(\(\) => makeStyles\(theme\), \[theme\]\)/);
+  assert.match(assessment, /const layouts = useMemo\(\(\) => buildLayout\(sections, budget\), \[sections, budget\]\)/);
+  assert.match(assessment, /key=\{field\.id\}/);
+});
+
+test('long sections are split into adaptive frames rendered one frame at a time', () => {
+  assert.match(assessment, /useWindowDimensions/);
+  assert.match(assessment, /width >= 800 \? 5 : 3/);
+  assert.match(assessment, /buildLayout\(sections, budget\)/);
+  assert.match(assessment, /section\.pages\.map/);
+  assert.match(assessment, /page\.fields\.map/);
+  assert.match(assessment, /Quadro \{pageIndex \+ 1\} de \{section\.pages\.length\}/);
+  assert.match(flow, /export function paginateFields\(/);
+  assert.match(flow, /export function fieldWeight\(/);
+});
+
+test('footer navigation delegates Voltar and Continuar to tested transitions', () => {
   assert.match(assessment, />Voltar</);
   assert.match(assessment, />Continuar</);
   assert.match(assessment, /disabled=\{atStart\}/);
   assert.match(assessment, /disabled=\{atEnd\}/);
   assert.match(assessment, /function goNext\(\)/);
   assert.match(assessment, /function goBack\(\)/);
-  assert.match(assessment, /setSectionIndex\(sectionIndex \+ 1\)/);
-  assert.match(assessment, /setModuleIndex\(moduleIndex \+ 1\)/);
-  assert.match(assessment, /const previous = buildSections\(assessmentModules\[moduleIndex - 1\]\.id\)/);
+  assert.match(assessment, /nextCursor\(current, layouts, assessmentModules\.length\)/);
+  assert.match(assessment, /previousCursor\(current, layouts\)/);
+  assert.match(assessment, /cursorForSection\(current, index\)/);
+  assert.match(assessment, /cursorForModuleSection\(module, targetSection\)/);
+  assert.match(flow, /export function nextCursor\(/);
+  assert.match(flow, /export function previousCursor\(/);
 });
 
 test('section index is available on demand through an accessible modal', () => {
@@ -85,8 +112,10 @@ test('fictional answers survive section changes without persistence', () => {
   assert.match(data, /export type DemoAnswers = Record<string, DemoAnswerValue>/);
   assert.match(shell, /useState<DemoAnswers>\(\{\}\)/);
   assert.match(shell, /<DemoAssessment scheme=\{scheme\} answers=\{answers\} onAnswersChange=\{setAnswers\} \/>/);
-  assert.match(assessment, /onAnswersChange\(\{ \.\.\.answers, \[id\]: value \}\)/);
-  assert.match(assessment, /const current = answers\[field\.id\]/);
+  assert.match(assessment, /onAnswersChange\(applyAnswer\(answers, id, value\)\)/);
+  assert.match(assessment, /onAnswersChange\(toggleChoiceAnswer\(answers, field, option\)\)/);
+  assert.match(flow, /export function applyAnswer\(/);
+  assert.match(flow, /export function toggleChoiceAnswer\(/);
   assert.match(assessment, /Nada é salvo; não informe dados reais/);
   assert.doesNotMatch(shell, /AsyncStorage|SecureStore|expo-sqlite/);
   assert.doesNotMatch(assessment, /AsyncStorage|SecureStore|expo-sqlite|localStorage/);
@@ -112,7 +141,7 @@ test('unimplemented modules are clearly marked as under development', () => {
 
 test('interactive demo stays isolated from clinical code and native plugins', () => {
   const forbidden = /PatientsScreen|ProfessorProfileScreen|src\/db\/patients|getDatabase|openDatabaseAsync|ari-sten\.db|useSQLCipher|sqlcipher|supabase|fetch\(|axios|AsyncStorage|SecureStore|createPatient|saveAssessmentAnswer|PRAGMA key|expo-router|registerRootComponent/;
-  for (const sourceText of [shell, assessment, data]) {
+  for (const sourceText of [shell, assessment, flow, data]) {
     assert.doesNotMatch(sourceText, forbidden);
   }
   assert.match(config, /plugins: \[\]/);

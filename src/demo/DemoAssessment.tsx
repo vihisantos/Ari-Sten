@@ -6,8 +6,8 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
-  type KeyboardTypeOptions,
 } from 'react-native';
 import { assessmentModules } from '../assessment/module-order';
 import { sociodemographicQuestions } from '../assessment/sociodemographic';
@@ -21,21 +21,23 @@ import { MocaPreview } from '../components/MocaPreview';
 import { SppbPreview } from '../components/SppbPreview';
 import { SilhouettesDemo } from '../components/SilhouettesDemo';
 import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
-import type { DemoAnswers } from './data';
-
-type DemoField =
-  | { kind: 'text'; id: string; label: string; placeholder: string; keyboard: KeyboardTypeOptions; helper: string }
-  | { kind: 'radio'; id: string; label: string; options: readonly string[]; helper: string }
-  | { kind: 'check'; id: string; label: string; options: readonly string[]; helper: string }
-  | { kind: 'reference'; id: string; reference: string };
-
-interface DemoSection {
-  id: string;
-  title: string;
-  caption?: string;
-  fields: DemoField[];
-  development?: boolean;
-}
+import {
+  applyAnswer,
+  buildLayout,
+  cursorForModuleSection,
+  cursorForSection,
+  isFirstCursor,
+  isLastCursor,
+  nextCursor,
+  previousCursor,
+  progressFor,
+  toggleChoiceAnswer,
+  type DemoChoiceField,
+  type DemoCursor,
+  type DemoField,
+  type DemoSection,
+} from './assessment-flow';
+import type { DemoAnswerValue, DemoAnswers } from './data';
 
 const lockedNumbers: readonly number[] = demoLockedNumbers;
 const dateQuestions = new Set([4]);
@@ -187,28 +189,8 @@ function buildSections(moduleId: string): DemoSection[] {
   }];
 }
 
-export function DemoAssessment({
-  scheme,
-  answers,
-  onAnswersChange,
-}: {
-  scheme: ColorScheme;
-  answers: DemoAnswers;
-  onAnswersChange: (answers: DemoAnswers) => void;
-}) {
-  const theme = getThemeColors(scheme);
-  const [moduleIndex, setModuleIndex] = useState(0);
-  const [sectionIndex, setSectionIndex] = useState(0);
-  const [indexOpen, setIndexOpen] = useState(false);
-  const currentModule = assessmentModules[moduleIndex];
-  const sections = useMemo(() => buildSections(currentModule.id), [currentModule.id]);
-  const section = sections[sectionIndex];
-  const isDevelopment = developmentModules.has(currentModule.id);
-  const progress = ((moduleIndex + ((sectionIndex + 1) / sections.length)) / assessmentModules.length) * 100;
-  const atStart = moduleIndex === 0 && sectionIndex === 0;
-  const atEnd = moduleIndex === assessmentModules.length - 1 && sectionIndex === sections.length - 1;
-
-  const styles = StyleSheet.create({
+function makeStyles(theme: ReturnType<typeof getThemeColors>) {
+  return StyleSheet.create({
     container: { gap: 16 },
     header: { backgroundColor: colors.brand.deepTeal, borderRadius: 18, padding: 20, gap: 12 },
     eyebrow: { color: colors.brand.turquoise, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
@@ -221,11 +203,17 @@ export function DemoAssessment({
       paddingVertical: 9, paddingHorizontal: 14 },
     indexButtonText: { color: colors.brand.turquoise, fontSize: 13, fontWeight: '800' },
     sectionStrip: { paddingVertical: 2 },
-    sectionChip: { borderWidth: 1, borderColor: theme.border, borderRadius: 20, paddingVertical: 8,
+    sectionChip: { borderWidth: 1, borderColor: '#12596A', borderRadius: 20, paddingVertical: 8,
       paddingHorizontal: 13, marginRight: 8 },
-    sectionChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-    sectionChipText: { color: theme.text, fontSize: 13, fontWeight: '700' },
-    sectionChipTextActive: { color: theme.primaryText },
+    sectionChipActive: { backgroundColor: colors.brand.turquoise, borderColor: colors.brand.turquoise },
+    sectionChipText: { color: '#D2ECED', fontSize: 13, fontWeight: '700' },
+    sectionChipTextActive: { color: colors.brand.deepTeal },
+    pageStrip: { paddingVertical: 2 },
+    pageChip: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#12596A',
+      alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+    pageChipActive: { backgroundColor: colors.brand.turquoise, borderColor: colors.brand.turquoise },
+    pageChipText: { color: '#D2ECED', fontSize: 14, fontWeight: '800' },
+    pageChipTextActive: { color: colors.brand.deepTeal },
     sectionCard: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
       borderRadius: 18, padding: 18, gap: 14 },
     sectionHeading: { color: theme.text, fontSize: 22, fontWeight: '800' },
@@ -262,49 +250,56 @@ export function DemoAssessment({
     modalSubText: { color: theme.textSecondary, fontSize: 13, marginTop: 3 },
     close: { color: theme.primary, fontWeight: '800', fontSize: 16, marginBottom: 10 },
   });
+}
 
-  function updateAnswer(id: string, value: string | string[]) {
-    onAnswersChange({ ...answers, [id]: value });
+export function DemoAssessment({
+  scheme,
+  answers,
+  onAnswersChange,
+}: {
+  scheme: ColorScheme;
+  answers: DemoAnswers;
+  onAnswersChange: (answers: DemoAnswers) => void;
+}) {
+  const { width } = useWindowDimensions();
+  const budget = width >= 800 ? 5 : 3;
+  const theme = useMemo(() => getThemeColors(scheme), [scheme]);
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const [cursor, setCursor] = useState<DemoCursor>({ moduleIndex: 0, sectionIndex: 0, pageIndex: 0 });
+  const [indexOpen, setIndexOpen] = useState(false);
+  const { moduleIndex, sectionIndex, pageIndex } = cursor;
+  const currentModule = assessmentModules[moduleIndex];
+  const sections = useMemo(() => buildSections(currentModule.id), [currentModule.id]);
+  const layouts = useMemo(() => buildLayout(sections, budget), [sections, budget]);
+  const section = layouts[sectionIndex];
+  const page = section.pages[pageIndex];
+  const isDevelopment = developmentModules.has(currentModule.id);
+  const progress = progressFor(cursor, layouts, assessmentModules.length);
+  const atStart = isFirstCursor(cursor);
+  const atEnd = isLastCursor(cursor, layouts, assessmentModules.length);
+
+  function updateAnswer(id: string, value: DemoAnswerValue) {
+    onAnswersChange(applyAnswer(answers, id, value));
   }
 
-  function toggleOption(field: Extract<DemoField, { kind: 'radio' | 'check' }>, option: string) {
-    if (field.kind === 'radio') {
-      updateAnswer(field.id, option);
-      return;
-    }
-    const current = answers[field.id];
-    const selected = Array.isArray(current) ? current : [];
-    updateAnswer(field.id, selected.includes(option)
-      ? selected.filter(item => item !== option)
-      : [...selected, option]);
+  function toggleOption(field: DemoChoiceField, option: string) {
+    onAnswersChange(toggleChoiceAnswer(answers, field, option));
   }
 
   function goNext() {
-    if (sectionIndex < sections.length - 1) {
-      setSectionIndex(sectionIndex + 1);
-      return;
-    }
-    if (moduleIndex < assessmentModules.length - 1) {
-      setModuleIndex(moduleIndex + 1);
-      setSectionIndex(0);
-    }
+    setCursor(current => nextCursor(current, layouts, assessmentModules.length));
   }
 
   function goBack() {
-    if (sectionIndex > 0) {
-      setSectionIndex(sectionIndex - 1);
-      return;
-    }
-    if (moduleIndex > 0) {
-      const previous = buildSections(assessmentModules[moduleIndex - 1].id);
-      setModuleIndex(moduleIndex - 1);
-      setSectionIndex(previous.length - 1);
-    }
+    setCursor(current => previousCursor(current, layouts));
+  }
+
+  function selectSection(index: number) {
+    setCursor(current => cursorForSection(current, index));
   }
 
   function goTo(module: number, targetSection: number) {
-    setModuleIndex(module);
-    setSectionIndex(targetSection);
+    setCursor(cursorForModuleSection(module, targetSection));
     setIndexOpen(false);
   }
 
@@ -374,7 +369,7 @@ export function DemoAssessment({
         <View style={[styles.progressFill, { width: `${progress}%` }]} />
       </View>
       <View style={styles.headerRow}>
-        <Text style={styles.caption}>Seção {sectionIndex + 1} de {sections.length}</Text>
+        <Text style={styles.caption}>Seção {sectionIndex + 1} de {sections.length} • Quadro {pageIndex + 1} de {section.pages.length}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: indexOpen }}
           onPress={() => setIndexOpen(true)} style={styles.indexButton}>
           <Text style={styles.indexButtonText}>Seções</Text>
@@ -385,12 +380,24 @@ export function DemoAssessment({
           key={item.id}
           accessibilityRole="button"
           accessibilityState={{ selected: index === sectionIndex }}
-          onPress={() => setSectionIndex(index)}
+          onPress={() => selectSection(index)}
           style={[styles.sectionChip, index === sectionIndex && styles.sectionChipActive]}
         >
           <Text style={[styles.sectionChipText, index === sectionIndex && styles.sectionChipTextActive]}>{item.title}</Text>
         </TouchableOpacity>)}
       </ScrollView>
+      {section.pages.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pageStrip}>
+        {section.pages.map((item, index) => <TouchableOpacity
+          key={item.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Quadro ${index + 1} de ${section.pages.length}`}
+          accessibilityState={{ selected: index === pageIndex }}
+          onPress={() => setCursor(current => ({ ...current, pageIndex: index }))}
+          style={[styles.pageChip, index === pageIndex && styles.pageChipActive]}
+        >
+          <Text style={[styles.pageChipText, index === pageIndex && styles.pageChipTextActive]}>{index + 1}</Text>
+        </TouchableOpacity>)}
+      </ScrollView>}
     </View>
 
     <View style={styles.sectionCard}>
@@ -399,7 +406,7 @@ export function DemoAssessment({
       {section.development || isDevelopment ? <Text style={styles.development}>
         Módulo em desenvolvimento: o conteúdo original ainda não foi transcrito nesta interface. Nenhuma resposta é solicitada.
       </Text> : null}
-      {section.fields.map(field => <View key={field.id} style={styles.field}>{renderField(field)}</View>)}
+      {page.fields.map(field => <View key={field.id} style={styles.field}>{renderField(field)}</View>)}
     </View>
 
     <View style={styles.footer}>
@@ -424,7 +431,7 @@ export function DemoAssessment({
           <ScrollView>
             <Text style={styles.modalTitle}>Índice de seções</Text>
             {assessmentModules.map((module, modulePosition) => {
-              const moduleSections = buildSections(module.id);
+              const moduleSections = buildLayout(buildSections(module.id), budget);
               return <View key={module.id}>
                 <Text style={styles.modalItemText}>{modulePosition + 1}. {module.title}</Text>
                 {moduleSections.map((item, sectionPosition) => <TouchableOpacity
@@ -435,7 +442,9 @@ export function DemoAssessment({
                 >
                   <Text style={styles.modalItemText}>{item.title}</Text>
                   <Text style={styles.modalSubText}>
-                    {developmentModules.has(module.id) ? 'Em desenvolvimento' : 'Ir para esta seção'}
+                    {developmentModules.has(module.id)
+                      ? 'Em desenvolvimento'
+                      : `${item.pages.length} quadro(s) • ir para esta seção`}
                   </Text>
                 </TouchableOpacity>)}
               </View>;

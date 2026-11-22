@@ -39,7 +39,8 @@ test('demo shell exposes all five destinations on phone and tablet', () => {
   assert.match(demo, /width >= 800/);
   assert.match(demo, /styles\.sidebar/);
   assert.match(demo, /styles\.bottomNav/);
-  assert.match(demo, /<NavButton key=\{item\.id\} \{\.\.\.item\} \/>/);
+  assert.match(demo, /<NavButton key=\{item\.id\} \{\.\.\.item\}/);
+  assert.match(demo, /<Content screen=\{screen\}/);
   assert.match(demo, /setScreen/);
 });
 
