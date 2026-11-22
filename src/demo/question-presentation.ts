@@ -58,6 +58,13 @@ function numberField(id: string, label: string, placeholder: string, helper: str
   };
 }
 
+function durationField(id: string, label: string): DemoRevealField {
+  return {
+    option: 'Sim',
+    field: line(id, label, 'Exemplo: 5 anos', 'Informe o tempo aproximado.', 'calendar-outline'),
+  };
+}
+
 /**
  * Birth date comes before age so the age can be derived. Every id from the
  * original catalog is still present exactly once; no clinical wording is
@@ -207,13 +214,17 @@ export const sociodemographicPresentation: readonly DemoField[] = [
   ]),
   choice('radio', 'socio-q21', 'Fuma atualmente?', ['Sim', 'Não'], [
     'flame-outline', 'close-outline',
-  ]),
-  choice('radio', 'socio-q22', 'Já fumou no passado?', ['Sim', 'Não'], [
-    'flame-outline', 'close-outline',
+  ], [
+    {
+      option: 'Não',
+      field: choice('radio', 'socio-q22', 'Já fumou no passado?', ['Sim', 'Não'], [
+        'flame-outline', 'close-outline',
+      ], [durationField('socio-q22-tempo', 'Por quanto tempo fumou?')]),
+    },
   ]),
   choice('radio', 'socio-q23', 'Faz uso de bebida alcoólica?', ['Sim', 'Não'], [
     'wine-outline', 'close-outline',
-  ]),
+  ], [durationField('socio-q23-tempo', 'Há quanto tempo faz uso?')]),
   choice('radio', 'socio-q24', 'Participa das atividades da instituição?', [
     'Sempre', 'Às vezes', 'Raramente', 'Nunca',
   ], ['checkmark-circle-outline', 'help-circle-outline', 'person-outline', 'close-outline'], [
@@ -250,9 +261,21 @@ export const sociodemographicPresentation: readonly DemoField[] = [
   ),
 ];
 
+/** Include conditional questions nested inside reveal fields. */
+function collectFieldIds(fields: readonly DemoField[], ids = new Set<string>()): Set<string> {
+  for (const field of fields) {
+    ids.add(field.id);
+    if (field.kind === 'radio' || field.kind === 'check') {
+      for (const reveal of field.reveals ?? []) collectFieldIds([reveal.field], ids);
+    }
+  }
+  return ids;
+}
+
 /** Testable guarantee that the presentation did not drop a catalog question. */
 export function presentationCoversCatalog(): boolean {
-  const presented = sociodemographicPresentation.map(field => field.id);
-  return sociodemographicQuestions.every(question => presented.includes(question.id))
-    && new Set(presented).size === sociodemographicQuestions.length;
+  const catalogIds = sociodemographicQuestions.map(question => question.id);
+  const presented = collectFieldIds(sociodemographicPresentation);
+  return catalogIds.every(id => presented.has(id))
+    && new Set(catalogIds).size === catalogIds.length;
 }

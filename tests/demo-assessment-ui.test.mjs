@@ -208,3 +208,36 @@ test('registration uses clean labels, line inputs and conditional fields', () =>
   assert.match(assessment, /<Ionicons name=\{field\.icon\}/);
   assert.match(assessment, /field\.icons\?\.\[optionIndex\]/);
 });
+
+test('smoking and alcohol follow-ups only appear for the relevant answers', () => {
+  assert.equal((presentation.match(/choice\('radio', 'socio-q22'/g) ?? []).length, 1);
+  assert.match(presentation, /choice\('radio', 'socio-q21'[\s\S]*?option: 'Não'[\s\S]*?'socio-q22'/);
+  assert.match(presentation, /durationField\('socio-q22-tempo', 'Por quanto tempo fumou\?'\)/);
+  assert.match(presentation, /durationField\('socio-q23-tempo', 'Há quanto tempo faz uso\?'\)/);
+  assert.match(presentation, /function collectFieldIds/);
+
+  const pastSmoking = {
+    kind: 'radio',
+    id: 'socio-q22',
+    label: 'Já fumou no passado?',
+    options: ['Sim', 'Não'],
+    helper: 'Selecione uma opção.',
+    reveals: [{
+      option: 'Sim',
+      field: { kind: 'text', id: 'socio-q22-tempo', label: 'Por quanto tempo fumou?' },
+    }],
+  };
+  const currentSmoking = {
+    kind: 'radio',
+    id: 'socio-q21',
+    label: 'Fuma atualmente?',
+    options: ['Sim', 'Não'],
+    helper: 'Selecione uma opção.',
+    reveals: [{ option: 'Não', field: pastSmoking }],
+  };
+
+  assert.equal(revealedFields(currentSmoking, { 'socio-q21': 'Sim' }).length, 0);
+  assert.deepEqual(revealedFields(currentSmoking, { 'socio-q21': 'Não' }).map(field => field.id), ['socio-q22']);
+  assert.deepEqual(revealedFields(pastSmoking, { 'socio-q22': 'Sim' }).map(field => field.id), ['socio-q22-tempo']);
+  assert.equal(revealedFields(pastSmoking, { 'socio-q22': 'Não' }).length, 0);
+});
