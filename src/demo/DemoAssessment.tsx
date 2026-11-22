@@ -41,6 +41,7 @@ import {
   type DemoSection,
 } from './assessment-flow';
 import type { DemoAnswerValue, DemoAnswers } from './data';
+import type { DemoDrawings, StrokeUpdate } from './assessment-progress';
 import { moduleIconFor } from './module-picker';
 import {
   ageFromBirthDate,
@@ -267,6 +268,10 @@ export function DemoAssessment({
   onCancel,
   onComplete,
   onDrawingFocusChange,
+  cursor,
+  onCursorChange,
+  drawings,
+  onDrawingChange,
 }: {
   scheme: ColorScheme;
   answers: DemoAnswers;
@@ -279,6 +284,11 @@ export function DemoAssessment({
   onCancel?: () => void;
   onComplete?: () => void;
   onDrawingFocusChange?: (active: boolean) => void;
+  /** Cursor e traços pertencem à sessão e sobrevivem à troca de aba. */
+  cursor: DemoCursor;
+  onCursorChange: React.Dispatch<React.SetStateAction<DemoCursor>>;
+  drawings: DemoDrawings;
+  onDrawingChange: (key: string, update: StrokeUpdate) => void;
 }) {
   const { width } = useWindowDimensions();
   const budget = width >= 800 ? 5 : 3;
@@ -286,11 +296,6 @@ export function DemoAssessment({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const registration = mode === 'cadastro';
   const moduleCount = registration ? 1 : assessmentModules.length;
-  const [cursor, setCursor] = useState<DemoCursor>({
-    moduleIndex: registration ? 0 : startModuleIndex,
-    sectionIndex: 0,
-    pageIndex: 0,
-  });
   const [indexOpen, setIndexOpen] = useState(false);
   const [formError, setFormError] = useState('');
   const { moduleIndex, sectionIndex, pageIndex } = cursor;
@@ -335,19 +340,19 @@ export function DemoAssessment({
       onComplete?.();
       return;
     }
-    setCursor(current => nextCursor(current, layouts, moduleCount));
+    onCursorChange(current => nextCursor(current, layouts, moduleCount));
   }
 
   function goBack() {
-    setCursor(current => previousCursor(current, layouts));
+    onCursorChange(current => previousCursor(current, layouts));
   }
 
   function selectSection(index: number) {
-    setCursor(current => cursorForSection(current, index));
+    onCursorChange(current => cursorForSection(current, index));
   }
 
   function goTo(module: number, targetSection: number) {
-    setCursor(cursorForModuleSection(module, targetSection));
+    onCursorChange(cursorForModuleSection(module, targetSection));
     setIndexOpen(false);
   }
 
@@ -370,10 +375,15 @@ export function DemoAssessment({
       </>;
     }
     if (field.kind === 'interactive') {
+      const drawingProps = {
+        strokes: drawings[field.id] ?? [],
+        onStrokesChange: (update: StrokeUpdate) => onDrawingChange(field.id, update),
+        onDrawingFocusChange,
+      };
       if (field.interactive === 'visuospatial-trail') {
-        return <VisuospatialTrail onDrawingFocusChange={onDrawingFocusChange} />;
+        return <VisuospatialTrail {...drawingProps} />;
       }
-      return <VisuospatialCube onDone={goNext} onDrawingFocusChange={onDrawingFocusChange} />;
+      return <VisuospatialCube onDone={goNext} {...drawingProps} />;
     }
     if (field.kind === 'text') {
       const stored = field.computed === 'age'
@@ -498,7 +508,7 @@ export function DemoAssessment({
           accessibilityRole="button"
           accessibilityLabel={`Quadro ${index + 1} de ${section.pages.length}`}
           accessibilityState={{ selected: index === pageIndex }}
-          onPress={() => setCursor(current => ({ ...current, pageIndex: index }))}
+          onPress={() => onCursorChange(current => ({ ...current, pageIndex: index }))}
           style={[styles.pageDot, index === pageIndex && styles.pageDotActive]}
         />)}
       </View>}

@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { FreehandCanvas } from './FreehandCanvas';
 import { figmaColors } from '../demo/figma-colors';
-import { trailAnnotations, trailCanvas, trailNodes } from '../demo/visuospatial-drawing';
+import { trailAnnotations, trailCanvas, trailNodes, type DrawStroke } from '../demo/visuospatial-drawing';
 
 // React Native loads bundled static image assets through require().
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -11,8 +11,12 @@ const officialMark = require('../../assets/branding/ari-sten-mark-original.png')
 /** Primeiro item visuoespacial do MoCA: traçado alternado livre. */
 export function VisuospatialTrail({
   onDrawingFocusChange,
+  strokes,
+  onStrokesChange,
 }: {
   onDrawingFocusChange?: (active: boolean) => void;
+  strokes?: readonly DrawStroke[];
+  onStrokesChange?: (update: React.SetStateAction<readonly DrawStroke[]>) => void;
 }) {
   const styles = useMemo(() => makeStyles(), []);
 
@@ -36,6 +40,8 @@ export function VisuospatialTrail({
       height={trailCanvas.height}
       accessibilityLabel="Área de desenho do traçado alternado"
       onDrawingFocusChange={onDrawingFocusChange}
+      strokes={strokes}
+      onStrokesChange={onStrokesChange}
       backgroundColor={figmaColors.header}
       borderColor={figmaColors.border}
       note="O risco permanece exatamente como foi feito: sem alinhar ou corrigir o traço."

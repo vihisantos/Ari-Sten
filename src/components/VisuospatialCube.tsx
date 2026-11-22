@@ -7,6 +7,7 @@ import {
   cubeModelCanvas,
   cubeModelLines,
   segmentGeometry,
+  type DrawStroke,
 } from '../demo/visuospatial-drawing';
 
 // React Native loads bundled static image assets through require().
@@ -18,9 +19,13 @@ const modelStroke = 2.3;
 export function VisuospatialCube({
   onDone,
   onDrawingFocusChange,
+  strokes,
+  onStrokesChange,
 }: {
   onDone?: () => void;
   onDrawingFocusChange?: (active: boolean) => void;
+  strokes?: readonly DrawStroke[];
+  onStrokesChange?: (update: React.SetStateAction<readonly DrawStroke[]>) => void;
 }) {
   const styles = useMemo(() => makeStyles(), []);
   const modelSegments = useMemo(() => cubeModelLines
@@ -67,6 +72,8 @@ export function VisuospatialCube({
       height={cubeDrawingCanvas.height}
       accessibilityLabel="Área de desenho do cubo"
       onDrawingFocusChange={onDrawingFocusChange}
+      strokes={strokes}
+      onStrokesChange={onStrokesChange}
       backgroundColor={figmaColors.header}
       borderColor={figmaColors.guide}
       note="Use a caneta ou o dedo. O traço permanece exatamente como foi feito: sem alinhar ou corrigir."

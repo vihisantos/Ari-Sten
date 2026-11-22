@@ -30,6 +30,9 @@ interface FreehandCanvasProps {
   children?: React.ReactNode;
   /** Desliga o ScrollView externo enquanto o dedo/caneta está na superfície. */
   onDrawingFocusChange?: (active: boolean) => void;
+  /** Traços vindos da sessão: o desenho continua aqui depois de trocar de aba. */
+  strokes?: readonly DrawStroke[];
+  onStrokesChange?: (update: React.SetStateAction<readonly DrawStroke[]>) => void;
 }
 
 /**
@@ -46,11 +49,22 @@ export function FreehandCanvas({
   note,
   children,
   onDrawingFocusChange,
+  strokes: sessionStrokes,
+  onStrokesChange,
 }: FreehandCanvasProps) {
-  const [strokes, setStrokes] = useState<readonly DrawStroke[]>([]);
+  const [localStrokes, setLocalStrokes] = useState<readonly DrawStroke[]>([]);
+  const strokes = sessionStrokes ?? localStrokes;
   const activePointer = useRef<number | null>(null);
   const styles = useMemo(() => makeStyles(), []);
   useEffect(() => () => onDrawingFocusChange?.(false), [onDrawingFocusChange]);
+
+  function setStrokes(update: React.SetStateAction<readonly DrawStroke[]>) {
+    if (onStrokesChange) {
+      onStrokesChange(update);
+      return;
+    }
+    setLocalStrokes(update);
+  }
 
   function pointFromTouch(touch: { locationX: number; locationY: number }): DrawPoint {
     return { x: touch.locationX, y: touch.locationY };

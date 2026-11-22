@@ -19,6 +19,15 @@ import { WelcomeHero } from '../components/WelcomeHero';
 import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { DemoAssessment } from './DemoAssessment';
 import { DemoTerms } from './DemoTerms';
+import type { DemoCursor } from './assessment-flow';
+import {
+  demoCursorAtModule,
+  firstDemoCursor,
+  resolveStrokes,
+  withDrawing,
+  type DemoDrawings,
+  type StrokeUpdate,
+} from './assessment-progress';
 import { ModulePicker } from './ModulePicker';
 import {
   demoNotice,
@@ -267,6 +276,10 @@ interface ContentProps {
   assessmentKey: number;
   assessmentStartModule: number;
   assessmentDone: boolean;
+  cursor: DemoCursor;
+  onCursorChange: React.Dispatch<React.SetStateAction<DemoCursor>>;
+  drawings: DemoDrawings;
+  onDrawingChange: (key: string, update: StrokeUpdate) => void;
   onBack: () => void;
   onNewPatient: () => void;
   onCancelRegistration: () => void;
@@ -296,6 +309,10 @@ function Content({
   assessmentKey,
   assessmentStartModule,
   assessmentDone,
+  cursor,
+  onCursorChange,
+  drawings,
+  onDrawingChange,
   onBack,
   onNewPatient,
   onCancelRegistration,
@@ -366,6 +383,10 @@ function Content({
         answers={answers}
         onAnswersChange={setAnswers}
         mode="cadastro"
+        cursor={cursor}
+        onCursorChange={onCursorChange}
+        drawings={drawings}
+        onDrawingChange={onDrawingChange}
         onFinish={onFinishRegistration}
         onCancel={onCancelRegistration}
       />
@@ -404,6 +425,10 @@ function Content({
         onAnswersChange={setAnswers}
         startModuleIndex={assessmentStartModule}
         patientName={currentPatient?.name}
+        cursor={cursor}
+        onCursorChange={onCursorChange}
+        drawings={drawings}
+        onDrawingChange={onDrawingChange}
         onComplete={onAssessmentComplete}
         onDrawingFocusChange={setDrawingActive}
       />
@@ -514,6 +539,11 @@ function DemoShell() {
   const [assessmentStartModule, setAssessmentStartModule] = useState(0);
   const [assessmentDone, setAssessmentDone] = useState(false);
   const [drawingActive, setDrawingActive] = useState(false);
+  // O cursor e os traços ficam na sessão: trocar de aba desmonta o formulário,
+  // mas não pode fazer a avaliação voltar ao começo.
+  const [registrationCursor, setRegistrationCursor] = useState<DemoCursor>(firstDemoCursor);
+  const [assessmentCursor, setAssessmentCursor] = useState<DemoCursor>(firstDemoCursor);
+  const [drawings, setDrawings] = useState<DemoDrawings>({});
   const scheme = override ?? (systemScheme === 'dark' ? 'dark' : 'light');
   const theme = useMemo(() => getThemeColors(scheme), [scheme]);
   const wide = width >= 800;
@@ -555,6 +585,14 @@ function DemoShell() {
       : [...current, record]);
   }, [answers, patients.length, screen]);
 
+  function updateDrawing(key: string, update: StrokeUpdate) {
+    setDrawings(current => withDrawing(
+      current,
+      key,
+      resolveStrokes(current[key] ?? [], update),
+    ));
+  }
+
   function openProfile() {
     setProfileReturn(profileReturnScreen(screen));
     setScreen('perfil');
@@ -567,11 +605,15 @@ function DemoShell() {
     setAssessmentStartModule(0);
     setAssessmentKey(key => key + 1);
     setAssessmentDone(false);
+    setRegistrationCursor(firstDemoCursor);
+    setAssessmentCursor(firstDemoCursor);
+    setDrawings({});
     setScreen('novo-paciente');
   }
 
   function cancelRegistration() {
     setAnswers({});
+    setRegistrationCursor(firstDemoCursor);
     setScreen('pacientes');
   }
 
@@ -598,6 +640,8 @@ function DemoShell() {
     }, ...current.filter(entry => entry.id !== `historico-${record.id}`)]);
     setAnswers(finishedAnswers);
     setAssessmentStartModule(0);
+    setAssessmentCursor(firstDemoCursor);
+    setDrawings({});
     setAssessmentDone(false);
     setAssessmentKey(key => key + 1);
     setScreen('escolher-modulo');
@@ -609,6 +653,8 @@ function DemoShell() {
     if (!choice) return;
     const entryId = `avaliacao-${currentPatient.id}`;
     setAssessmentStartModule(index);
+    setAssessmentCursor(demoCursorAtModule(index));
+    setDrawings({});
     setAssessmentDone(false);
     setAssessmentKey(key => key + 1);
     setHistory(current => [{
@@ -637,6 +683,8 @@ function DemoShell() {
 
   function restartAssessment() {
     setAssessmentDone(false);
+    setAssessmentCursor(demoCursorAtModule(assessmentStartModule));
+    setDrawings({});
     setScreen('escolher-modulo');
   }
 
@@ -689,6 +737,10 @@ function DemoShell() {
               patients={patients} history={history} currentPatient={currentPatient}
               assessmentKey={assessmentKey} assessmentStartModule={assessmentStartModule}
               assessmentDone={assessmentDone}
+              cursor={screen === 'novo-paciente' ? registrationCursor : assessmentCursor}
+              onCursorChange={screen === 'novo-paciente' ? setRegistrationCursor : setAssessmentCursor}
+              drawings={drawings}
+              onDrawingChange={updateDrawing}
               onBack={() => setScreen(profileReturn)}
               onNewPatient={openNewPatient}
               onCancelRegistration={cancelRegistration}

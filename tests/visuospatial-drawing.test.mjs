@@ -87,8 +87,8 @@ test('cube model and drawing surface match the supplied SVG', () => {
 test('interactive exercises come before the read-only MoCA reference', () => {
   assert.match(assessment, /id: 'moca-trilha', interactive: 'visuospatial-trail'/);
   assert.match(assessment, /id: 'moca-cubo', interactive: 'visuospatial-cube'/);
-  assert.match(assessment, /<VisuospatialTrail onDrawingFocusChange=\{onDrawingFocusChange\} \/>/);
-  assert.match(assessment, /<VisuospatialCube onDone=\{goNext\} onDrawingFocusChange=\{onDrawingFocusChange\} \/>/);
+  assert.match(assessment, /<VisuospatialTrail \{\.\.\.drawingProps\} \/>/);
+  assert.match(assessment, /<VisuospatialCube onDone=\{goNext\} \{\.\.\.drawingProps\} \/>/);
   assert.ok(assessment.indexOf("'moca-trilha'") < assessment.indexOf('moca:${section.id}'));
   assert.match(preview, /sem resposta, pontuação, diagnóstico ou gravação de dados reais/);
   assert.doesNotMatch(preview, /TextInput|onResponderGrant|VisuospatialTrail|VisuospatialCube/);
