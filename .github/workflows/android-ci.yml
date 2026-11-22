@@ -3,7 +3,7 @@ name: Android CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, ci/android-quality-gates]
 
 permissions:
   contents: read
@@ -24,9 +24,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-      # Bootstrap until package-lock.json is committed.
-      - name: Install dependencies (bootstrap)
-        run: npm install --no-audit --no-fund
+          cache: 'npm'
+      - name: Install dependencies (locked)
+        run: npm ci --no-audit --no-fund
       - name: Expo SDK dependency compatibility
         run: npx expo install --check
       - name: TypeScript
