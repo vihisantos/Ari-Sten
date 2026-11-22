@@ -8,7 +8,7 @@ module.exports = {
     ? {
         ...original,
         name: 'Ari Sten Demo',
-        slug: 'ari-sten-demo',
+        // O slug EAS deve corresponder ao projeto vinculado (ari-sten).
         // Pacote exclusivo da demonstração: nunca colide com o clínico no dispositivo.
         android: { ...(original.android || {}), package: 'com.vihisantos.aristen.demo' },
         // Sem plugins nativos (SQLCipher/splash) no build Expo Go demo.
