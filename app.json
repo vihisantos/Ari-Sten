@@ -9,6 +9,7 @@
     "android": {
       "package": "com.vhilabs.aristen",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/ari-sten-mark-original.png",
         "backgroundColor": "#003A4A"
       }
     },
