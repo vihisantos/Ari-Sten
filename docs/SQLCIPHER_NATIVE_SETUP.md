@@ -8,7 +8,7 @@
 
 ## Limitações obrigatórias
 
-**Ainda não há criptografia funcional dos dados do app.** Esta PR habilita a dependência nativa, mas o método atual `getDatabase()` continua usando o SQLite sem chave; portanto, **não autorizar cadastro ou escrita de pacientes reais**. O bloqueio da PR #30 continua ativo.
+**Ainda não há criptografia funcional dos dados do app.** Esta PR habilita a dependência nativa, mas o método atual `getDatabase()` continua usando o SQLite sem chave; portanto, **não autorizar cadastro ou escrita de pacientes reais**. A trava rígida de repositório foi retirada para permitir testes sintéticos, a pedido do responsável pelo projeto. Isso **não** libera o uso de pacientes reais nem prova criptografia.
 
 **Não abrir o banco SQLite clínico automaticamente** até implementar todo o fluxo: obter segredo aleatório do armazenamento seguro do sistema, abrir o banco, verificar `cipher_version`, aplicar a chave na mesma conexão com sintaxe SQLCipher validada (nunca interpolar senha do usuário sem tratamento), confirmar acesso ao esquema e executar as migrações. Verificar como lidar com banco antigo em claro antes de qualquer atualização real; não converter silenciosamente.
 
@@ -22,6 +22,6 @@ Os testes atuais são de configuração e interfaces simuladas. Ainda **não** c
 4. Fazer backup de todos os dados em recipiente criptografado independente da chave do aparelho, com restauração atômica e teste offline em segundo dispositivo.
 5. Testar em build Android nativa real e revisar LGPD, antes de liberar a escrita clínica.
 
-**Os controles da interface podem continuar acessíveis para visualizar e testar dados fictícios; o bloqueio de gravações clínicas não deve ser removido só por confiança no uso.**
+**Os repositórios podem ser usados apenas com dados fictícios durante o desenvolvimento. O uso com pacientes reais exige criptografia, autenticação e restauração seguras validadas.**
 
 Referência: https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/#sqlcipher
