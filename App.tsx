@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { colors, getThemeColors } from './src/theme/colors';
 import { PatientsScreen } from './src/components/PatientsScreen';
+import { AssessmentPreview } from './src/components/AssessmentPreview';
 
 type Screen = 'inicio' | 'pacientes' | 'avaliacoes' | 'historico' | 'configuracoes';
 
@@ -111,17 +112,7 @@ export default function App() {
       </>;
     }
     if (screen === 'pacientes') return <PatientsScreen scheme={scheme} />;
-    if (screen === 'avaliacoes') {
-      return <>
-        <Text style={styles.heading}>Avaliações</Text>
-        <Text style={styles.description}>Questionários e acompanhamento fisioterapêutico.</Text>
-        <View style={styles.card}>
-          <Text style={styles.kicker}>FORMULÁRIO CLÍNICO</Text>
-          <Text style={styles.title}>Fluxo de avaliação em preparação</Text>
-          <Text style={styles.paragraph}>As perguntas do formulário original serão implementadas em módulos, com retomada de respostas e armazenamento local. Nenhum questionário é enviado ou salvo por enquanto.</Text>
-        </View>
-      </>;
-    }
+    if (screen === 'avaliacoes') return <AssessmentPreview scheme={scheme} />;
     if (screen === 'historico') {
       return <>
         <Text style={styles.heading}>Histórico</Text>
