@@ -2,6 +2,7 @@
   "expo": {
     "name": "Ari Sten",
     "slug": "ari-sten",
+    "owner": "vih_isantos",
     "scheme": "aristen",
     "version": "0.1.0",
     "orientation": "default",
@@ -35,6 +36,11 @@
         }
       ]
     ],
-    "ios": {}
+    "ios": {},
+    "extra": {
+      "eas": {
+        "projectId": "c99ba74c-2a60-4f6a-be50-7585d2a9e220"
+      }
+    }
   }
 }

@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { URL } from 'node:url';
+import { URL, fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8')).expo;
-const configPath = new URL('../app.config.js', import.meta.url);
+const configFile = fileURLToPath(new URL('../app.config.js', import.meta.url));
 const dependency = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 test('official splash config plugin uses original logo and brand color', () => {
@@ -30,16 +30,16 @@ test('clinical SQLCipher stays enabled and Expo Go demo isolates native plugins'
   const previous = process.env.EXPO_PUBLIC_ARI_DEMO;
   try {
     process.env.EXPO_PUBLIC_ARI_DEMO = '1';
-    delete require.cache[require.resolve(configPath.pathname)];
-    const demo = require(configPath.pathname).expo;
+    delete require.cache[require.resolve(configFile)];
+    const demo = require(configFile).expo;
     assert.deepEqual(demo.plugins, []);
     process.env.EXPO_PUBLIC_ARI_DEMO = '0';
-    delete require.cache[require.resolve(configPath.pathname)];
-    const clinical = require(configPath.pathname).expo;
+    delete require.cache[require.resolve(configFile)];
+    const clinical = require(configFile).expo;
     assert.deepEqual(clinical.plugins, app.plugins);
   } finally {
     if (previous === undefined) delete process.env.EXPO_PUBLIC_ARI_DEMO;
     else process.env.EXPO_PUBLIC_ARI_DEMO = previous;
-    delete require.cache[require.resolve(configPath.pathname)];
+    delete require.cache[require.resolve(configFile)];
   }
 });
