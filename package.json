@@ -14,7 +14,8 @@
     "expo": "~58.0.26",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "expo-status-bar": "~58.0.5"
+    "expo-status-bar": "~58.0.5",
+    "expo-sqlite": "~58.0.18"
   },
   "devDependencies": {
     "typescript": "~6.0.2",
