@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
+import { URL } from 'node:url';
 
 const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
 const config = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
