@@ -6,7 +6,7 @@ import * as SQLite from 'expo-sqlite';
  * restoration are implemented and tested.
  */
 const DATABASE_NAME = 'ari-sten.db';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 export interface Patient {
   id: string;
@@ -78,6 +78,34 @@ export async function migrateDatabase(db: SQLite.SQLiteDatabase): Promise<void> 
         );
         CREATE INDEX IF NOT EXISTS idx_patients_name ON patients(full_name COLLATE NOCASE);
         PRAGMA user_version = 1;
+      `);
+    }
+    if (version < 2) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS assessments (
+          id TEXT PRIMARY KEY NOT NULL,
+          patient_id TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+          protocol_version TEXT NOT NULL,
+          current_module_id TEXT,
+          current_item_id TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          CHECK ((current_module_id IS NULL) = (current_item_id IS NULL))
+        );
+        CREATE INDEX IF NOT EXISTS idx_assessments_patient
+          ON assessments(patient_id, updated_at DESC);
+        CREATE TABLE IF NOT EXISTS assessment_answers (
+          assessment_id TEXT NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+          module_id TEXT NOT NULL,
+          item_id TEXT NOT NULL,
+          status TEXT NOT NULL CHECK(status IN ('answered', 'skipped', 'not_applicable')),
+          value_json TEXT,
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (assessment_id, item_id),
+          CHECK (status != 'answered' OR value_json IS NOT NULL),
+          CHECK (status = 'answered' OR value_json IS NULL)
+        );
+        PRAGMA user_version = 2;
       `);
     }
   });
