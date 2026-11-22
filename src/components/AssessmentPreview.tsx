@@ -6,6 +6,7 @@ import {
   firstCursor, jumpTo, moveCursor, type AssessmentModule,
 } from '../assessment/navigation';
 import { getThemeColors, type ColorScheme } from '../theme/colors';
+import { SilhouettesDemo } from './SilhouettesDemo';
 import { demoOptions, demoMultiSelect } from '../assessment/demo-options';
 import { clearDemoSession, loadDemoSnapshot, saveDemoAnswer, saveDemoCursor } from '../db/sociodemographic-demo';
 
@@ -144,7 +145,7 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
       <View style={styles.marker} accessibilityLabel={`Módulo ${currentIndex + 1} de ${assessmentModules.length}`}>
         <View style={[styles.progress, { width: `${(currentIndex + 1) / assessmentModules.length * 100}%` }]} />
       </View>
-      {sourceQuestion ? <>
+      {current.id === 'silhuetas' ? <SilhouettesDemo scheme={scheme} /> : sourceQuestion ? <>
         <Text style={styles.chip}>{sourceQuestion.section.toUpperCase()} • QUESTÃO {sourceQuestion.number} DE {sociodemographicQuestions.length}</Text>
         <Text style={styles.questionTitle}>{sourceQuestion.sourceText}</Text>
         <Text style={styles.body}>Página impressa {sourceQuestion.page === 1 ? '43' : '44'}. Fonte: {sociodemographicSource.title}. Transcrição pendente de revisão visual.</Text>
