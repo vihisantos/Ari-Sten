@@ -1,3 +1,4 @@
+/* global require, process */
 import { registerRootComponent } from 'expo';
 
 // Demo uses a separate entrypoint without clinical patient routes.
