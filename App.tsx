@@ -135,6 +135,23 @@ export default function App() {
         </TouchableOpacity>
       </View>
       <ProfessorProfileScreen scheme={scheme} />
+      <View style={styles.card}>
+        <Text style={styles.title}>Backup e restauração</Text>
+        <Text style={styles.paragraph}>O backup completo vai incluir pacientes, avaliações, respostas, perfil e futuros anexos em um arquivo protegido. A exportação e a restauração ainda não estão disponíveis.</Text>
+        <View style={styles.quickLinks}>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: true }} disabled
+            style={[styles.secondaryButton, { opacity: 0.5 }]}>
+            <Text style={styles.secondaryTitle}>Exportar backup (em preparação)</Text>
+            <Text style={styles.secondaryText}>Arquivo criptografado com CSV interno</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: true }} disabled
+            style={[styles.secondaryButton, { opacity: 0.5 }]}>
+            <Text style={styles.secondaryTitle}>Restaurar backup (em preparação)</Text>
+            <Text style={styles.secondaryText}>Restauração completa somente após validação</Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={styles.note}>Não há backup restaurável nesta versão. Não registre dados reais de pacientes antes da proteção de acesso, criptografia e restauração testada.</Text>
+      </View>
     </>;
   }
 
