@@ -5,7 +5,6 @@ import { URL } from 'node:url';
 import { requireNativeSqlCipher, verifyKeyedConnection } from '../src/security/sqlcipher-native.ts';
 
 const config = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
-const gate = readFileSync(new URL('../src/security/clinical-storage-gate.ts', import.meta.url), 'utf8');
 
 test('SQLCipher is requested for native builds, Android cloud auto-backup is disabled', () => {
   assert.ok(config.expo.plugins.some(plugin => Array.isArray(plugin)
@@ -37,6 +36,8 @@ test('keyed connection must query native capability before sqlite_master', async
   await assert.rejects(() => verifyKeyedConnection({ getFirstAsync: async () => null }), /SQLCipher indisponível/);
 });
 
-test('native configuration alone does not unlock clinical writes', () => {
-  assert.match(gate, /CLINICAL_STORAGE_READY = false/);
+test('native SQLCipher readiness is not mistaken for completed encryption', () => {
+  const patients = readFileSync(new URL('../src/db/patients.ts', import.meta.url), 'utf8');
+  assert.match(patients, /openDatabaseAsync\(DATABASE_NAME\)/);
+  assert.doesNotMatch(patients, /PRAGMA key/);
 });
