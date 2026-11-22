@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { colors, getThemeColors } from './src/theme/colors';
-import PatientsPanel from './src/components/PatientsPanel';
+import { PatientsScreen } from './src/components/PatientsScreen';
 
 type Screen = 'inicio' | 'pacientes' | 'avaliacoes' | 'historico' | 'configuracoes';
 
@@ -110,13 +110,7 @@ export default function App() {
         </View>
       </>;
     }
-    if (screen === 'pacientes') {
-      return <>
-        <Text style={styles.heading}>Pacientes</Text>
-        <Text style={styles.description}>Cadastro e busca de pacientes.</Text>
-        <PatientsPanel scheme={scheme} />
-      </>;
-    }
+    if (screen === 'pacientes') return <PatientsScreen scheme={scheme} />;
     if (screen === 'avaliacoes') {
       return <>
         <Text style={styles.heading}>Avaliações</Text>
