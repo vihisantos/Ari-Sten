@@ -21,7 +21,7 @@ test('interface uses the transparent official PNG and stores no clinical data ye
   assert.match(app, /<PatientsScreen scheme=\{scheme\}/);
   assert.match(patientScreen, /Nenhum paciente cadastrado/);
   assert.match(patientScreen, /Não registre dados reais de pacientes/);
-  assert.match(patientScreen, /disabled style=\{styles.disabledButton\}/);
+  assert.match(patientScreen, /Adicionar paciente fictício/);
   assert.ok(!app.includes('AsyncStorage') && !app.includes('supabase'));
 });
 
