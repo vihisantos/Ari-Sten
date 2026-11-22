@@ -6,7 +6,7 @@ import * as SQLite from 'expo-sqlite';
  * restoration are implemented and tested.
  */
 const DATABASE_NAME = 'ari-sten.db';
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 export interface Patient {
   id: string;
@@ -106,6 +106,17 @@ export async function migrateDatabase(db: SQLite.SQLiteDatabase): Promise<void> 
           CHECK (status = 'answered' OR value_json IS NULL)
         );
         PRAGMA user_version = 2;
+      `);
+    }
+    if (version < 3) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS professor_profile (
+          id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+          display_name TEXT NOT NULL DEFAULT '',
+          specialty TEXT NOT NULL DEFAULT '',
+          updated_at TEXT NOT NULL
+        );
+        PRAGMA user_version = 3;
       `);
     }
   });
