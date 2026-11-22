@@ -8,7 +8,7 @@
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.vhilabs.aristen",
+      "package": "com.vihisantos.aristen",
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/ari-sten-mark-original.png",
         "backgroundColor": "#003A4A"
