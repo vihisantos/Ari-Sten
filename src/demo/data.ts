@@ -93,3 +93,16 @@ export const demoHistory: DemoHistoryEntry[] = [
 
 export const demoNotice =
   'Não use dados reais de pacientes. Todos os nomes, situações e históricos são fictícios e existem apenas para demonstrar a navegação.';
+
+export interface DemoProfessor {
+  name: string;
+  role: string;
+  bio: string;
+}
+
+/** Identity used only by the demo profile bubble and profile screen. */
+export const demoProfessor: DemoProfessor = {
+  name: 'Professor Fictício',
+  role: 'Fisioterapeuta • somente demonstração',
+  bio: 'Perfil ilustrativo para mostrar a navegação. Nenhuma informação aqui corresponde a uma pessoa real.',
+};

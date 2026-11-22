@@ -63,7 +63,8 @@ test('shell component identities and styles stay stable while answers change', (
   assert.match(shell, /^function QuickLink\(/m);
   assert.match(shell, /^function Content\(/m);
   assert.doesNotMatch(shell, /function AppDemo\(\)[\s\S]*function (NavButton|QuickLink|Content)\(/);
-  assert.match(shell, /const styles = useMemo\(\(\) => makeStyles\(theme, wide\), \[theme, wide\]\)/);
+  assert.match(shell, /makeStyles\(theme, scheme, wide, compact, bottomInset\)/);
+  assert.match(shell, /\[theme, scheme, wide, compact, bottomInset\]/);
   assert.match(shell, /<Content screen=\{screen\}/);
   assert.match(assessment, /const styles = useMemo\(\(\) => makeStyles\(theme\), \[theme\]\)/);
   assert.match(assessment, /const layouts = useMemo\(\(\) => buildLayout\(sections, budget\), \[sections, budget\]\)/);

@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   Image,
+  Platform,
   SafeAreaView,
   ScrollView,
   StatusBar,
@@ -11,26 +13,41 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WelcomeHero } from '../components/WelcomeHero';
 import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { DemoAssessment } from './DemoAssessment';
-import { demoHistory, demoNotice, demoPatients, type DemoAnswers } from './data';
-
-type DemoScreen = 'inicio' | 'pacientes' | 'avaliacoes' | 'historico' | 'configuracoes';
-
-const navigation: { id: DemoScreen; label: string }[] = [
-  { id: 'inicio', label: 'Início' },
-  { id: 'pacientes', label: 'Pacientes' },
-  { id: 'avaliacoes', label: 'Avaliações' },
-  { id: 'historico', label: 'Histórico' },
-  { id: 'configuracoes', label: 'Configurações' },
-];
+import { demoHistory, demoNotice, demoPatients, demoProfessor, type DemoAnswers } from './data';
+import {
+  demoNavigation,
+  isNavSelected,
+  profileReturnScreen,
+  type DemoNavItem,
+  type DemoScreen,
+} from './navigation';
 
 // React Native loads bundled static image assets through require().
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const originalMark = require('../../assets/branding/ari-sten-mark-original.png');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const demoAvatar = require('../../assets/branding/demo-avatar.png');
 
-function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
+/** Sampled from Figma "Rectangle 1"; dark variants reuse the Ari Sten theme. */
+const figmaPillLight = '#F0F0F0';
+const figmaActiveLight = '#DBDBDB';
+
+function makeStyles(
+  theme: ReturnType<typeof getThemeColors>,
+  scheme: ColorScheme,
+  wide: boolean,
+  compact: boolean,
+  bottomInset: number,
+) {
+  const light = scheme === 'light';
+  const pillBackground = light ? figmaPillLight : theme.surface;
+  const pillActive = light ? figmaActiveLight : '#12596A';
+  const iconColor = light ? '#000000' : theme.text;
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: theme.background },
     shell: { flex: 1, flexDirection: wide ? 'row' : 'column' },
@@ -51,8 +68,19 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
     topLogo: { width: 52, height: 52 },
     topName: { fontSize: 23, fontWeight: '800', color: colors.brand.white },
     topCaption: { fontSize: 11, letterSpacing: 1.2, color: '#D2ECED' },
+    topbarActions: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 10 },
+    themeToggle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: 'rgba(255,255,255,0.16)' },
+    profileAvatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: colors.brand.turquoise },
+    profileAvatarButton: { borderRadius: 21 },
+    profileBack: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44,
+      paddingHorizontal: 8, borderRadius: 10 },
+    profileBackText: { color: theme.primary, fontSize: 16, fontWeight: '700' },
+    profileAvatarLarge: { width: 88, height: 88, borderRadius: 44, alignSelf: 'center',
+      borderWidth: 3, borderColor: colors.brand.turquoise },
     content: { flex: 1 },
-    scroll: { padding: wide ? 32 : 20, paddingBottom: wide ? 40 : 118, gap: 18, maxWidth: 1040,
+    // Extra bottom room keeps forms and Voltar/Continuar clear of the floating pill.
+    scroll: { padding: wide ? 32 : 20, paddingBottom: wide ? 40 : 132, gap: 18, maxWidth: 1040,
       width: '100%', alignSelf: 'center' },
     demoBanner: { backgroundColor: colors.brand.turquoise, borderRadius: 10, paddingVertical: 9,
       paddingHorizontal: 12, alignItems: 'center' },
@@ -81,12 +109,53 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
     avatarText: { color: colors.brand.white, fontSize: 15, fontWeight: '800' },
     recordName: { color: theme.text, fontSize: 18, fontWeight: '700' },
     meta: { color: theme.textSecondary, fontSize: 13, lineHeight: 20 },
-    bottomNav: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: colors.brand.deepTeal,
-      flexDirection: 'row', minHeight: 76, justifyContent: 'space-around', paddingVertical: 9 },
-    tab: { flex: 1, paddingVertical: 15, alignItems: 'center', justifyContent: 'center',
-      borderTopWidth: 3, borderTopColor: 'transparent' },
-    tabActive: { borderTopColor: colors.brand.turquoise },
-    tabLabel: { color: colors.brand.white, fontSize: 11, fontWeight: '600', textAlign: 'center' },
+    // Floating pill navbar: Figma capsule + soft 4px/25% drop shadow, above safe area.
+    bottomNav: {
+      position: 'absolute',
+      left: 12,
+      right: 12,
+      // SafeAreaView already insets iOS; adding it again would lift the pill.
+      bottom: Platform.OS === 'ios' ? 4 : bottomInset + 4,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: pillBackground,
+      borderRadius: 999,
+      paddingHorizontal: 4,
+      paddingVertical: 5,
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.25,
+      shadowRadius: 2,
+      elevation: 6,
+    },
+    navItem: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 18 },
+    navIconWrap: { width: 40, height: 36, alignItems: 'center', justifyContent: 'center' },
+    // Halo is a separate layer behind the glyph so the icon is never covered.
+    navIconHalo: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      borderRadius: 18,
+      backgroundColor: pillActive,
+      shadowColor: '#000000',
+      shadowOffset: { width: 2, height: 2 },
+      shadowOpacity: 0.18,
+      shadowRadius: 2,
+      elevation: 2,
+    },
+    navIcon: { color: iconColor, zIndex: 1 },
+    // Labels are always rendered; fontSize adapts without clipping on narrow phones.
+    navLabel: {
+      color: theme.textSecondary,
+      fontSize: compact ? 9 : 10,
+      fontWeight: '600',
+      textAlign: 'center',
+      width: '100%',
+    },
+    navLabelActive: { color: theme.primary, fontWeight: '800' },
   });
 }
 
@@ -95,21 +164,59 @@ type DemoStyles = ReturnType<typeof makeStyles>;
 interface NavButtonProps {
   id: DemoScreen;
   label: string;
-  compact?: boolean;
   selected: boolean;
   onPress: (id: DemoScreen) => void;
   styles: DemoStyles;
 }
 
-/** Module scope: navigation buttons never change component identity. */
-function NavButton({ id, label, compact = false, selected, onPress, styles }: NavButtonProps) {
+/** Module scope: sidebar buttons never change component identity. */
+function NavButton({ id, label, selected, onPress, styles }: NavButtonProps) {
   return <TouchableOpacity
     accessibilityRole="button"
     accessibilityState={{ selected }}
     onPress={() => onPress(id)}
-    style={compact ? [styles.tab, selected && styles.tabActive] : [styles.sidebarItem, selected && styles.sidebarSelected]}
+    style={[styles.sidebarItem, selected && styles.sidebarSelected]}
   >
-    <Text style={compact ? styles.tabLabel : styles.sidebarLabel}>{label}</Text>
+    <Text style={styles.sidebarLabel}>{label}</Text>
+  </TouchableOpacity>;
+}
+
+interface DemoNavItemProps {
+  item: DemoNavItem;
+  selected: boolean;
+  compact: boolean;
+  onPress: (id: DemoScreen) => void;
+  styles: DemoStyles;
+}
+
+/** Pill tab: icon + permanently visible label + soft circular active highlight. */
+function DemoNavItemButton({ item, selected, compact, onPress, styles }: DemoNavItemProps) {
+  return <TouchableOpacity
+    accessibilityRole="tab"
+    accessibilityLabel={item.label}
+    accessibilityState={{ selected }}
+    hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+    onPress={() => onPress(item.id)}
+    style={styles.navItem}
+  >
+    <View style={styles.navIconWrap}>
+      {selected ? <View style={styles.navIconHalo} /> : null}
+      <Ionicons
+        name={item.icon}
+        size={compact ? 21 : 23}
+        style={styles.navIcon}
+        importantForAccessibility="no"
+      />
+    </View>
+    <Text
+      style={[styles.navLabel, selected && styles.navLabelActive]}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.85}
+      importantForAccessibility="no"
+    >
+      {item.label}
+    </Text>
   </TouchableOpacity>;
 }
 
@@ -136,13 +243,15 @@ interface ContentProps {
   setAnswers: React.Dispatch<React.SetStateAction<DemoAnswers>>;
   setScreen: (screen: DemoScreen) => void;
   setOverride: React.Dispatch<React.SetStateAction<'light' | 'dark' | null>>;
+  onBack: () => void;
 }
 
 /**
  * Stable element type across answer updates: typing in a TextInput only updates
  * props, so focus and the on-screen keyboard are preserved.
  */
-function Content({ screen, scheme, styles, answers, setAnswers, setScreen, setOverride }: ContentProps) {
+function Content({ screen, scheme, styles, answers, setAnswers, setScreen, setOverride, onBack }: ContentProps) {
+  const theme = getThemeColors(scheme);
   if (screen === 'inicio') {
     return <>
       <Text style={styles.heading}>Início</Text>
@@ -196,8 +305,27 @@ function Content({ screen, scheme, styles, answers, setAnswers, setScreen, setOv
       </View>
     </>;
   }
+  if (screen === 'perfil') {
+    return <>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={onBack} style={styles.profileBack}>
+        <Ionicons name="arrow-back" size={20} color={theme.primary} />
+        <Text style={styles.profileBackText}>Voltar</Text>
+      </TouchableOpacity>
+      <View style={styles.card}>
+        <Image source={demoAvatar} accessibilityLabel="Foto de perfil genérica do professor" style={styles.profileAvatarLarge} />
+        <Text style={styles.heading}>{demoProfessor.name}</Text>
+        <Text style={styles.stageChip}>{demoProfessor.role}</Text>
+        <Text style={styles.paragraph}>{demoProfessor.bio}</Text>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.title}>Foto do perfil</Text>
+        <Text style={styles.paragraph}>Imagem genérica e offline. Quando o professor usar a versão clínica, poderá enviar a própria foto; a demonstração não grava nem envia arquivos.</Text>
+        <Text style={styles.warning}>{demoNotice}</Text>
+      </View>
+    </>;
+  }
   return <>
-    <Text style={styles.heading}>Configurações</Text>
+    <Text style={styles.heading}>Ajustes</Text>
     <Text style={styles.description}>Preferências de visualização da demonstração.</Text>
     <View style={styles.card}>
       <Text style={styles.title}>Aparência</Text>
@@ -238,15 +366,36 @@ function Content({ screen, scheme, styles, answers, setAnswers, setScreen, setOv
  * plugin. Every record shown here comes from ./data.ts.
  */
 export function AppDemo() {
+  return <SafeAreaProvider><DemoShell /></SafeAreaProvider>;
+}
+
+function DemoShell() {
   const systemScheme = useColorScheme();
   const { width } = useWindowDimensions();
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const [override, setOverride] = useState<'light' | 'dark' | null>(null);
   const [screen, setScreen] = useState<DemoScreen>('inicio');
+  const [profileReturn, setProfileReturn] = useState<DemoScreen>('inicio');
   const [answers, setAnswers] = useState<DemoAnswers>({});
   const scheme = override ?? (systemScheme === 'dark' ? 'dark' : 'light');
   const theme = useMemo(() => getThemeColors(scheme), [scheme]);
   const wide = width >= 800;
-  const styles = useMemo(() => makeStyles(theme, wide), [theme, wide]);
+  const compact = width < 360;
+  const styles = useMemo(
+    () => makeStyles(theme, scheme, wide, compact, bottomInset),
+    [theme, scheme, wide, compact, bottomInset],
+  );
+  const fade = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    fade.setValue(0.72);
+    Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true }).start();
+  }, [screen, fade]);
+
+  function openProfile() {
+    setProfileReturn(profileReturnScreen(screen));
+    setScreen('perfil');
+  }
 
   return <SafeAreaView style={styles.root}>
     <StatusBar barStyle="light-content" />
@@ -259,25 +408,43 @@ export function AppDemo() {
         <View style={styles.demoSidebarBadge} accessibilityRole="text">
           <Text style={styles.demoSidebarBadgeText}>MODO DEMONSTRAÇÃO</Text>
         </View>
-        {navigation.map(item => <NavButton key={item.id} {...item}
-          selected={screen === item.id} onPress={setScreen} styles={styles} />)}
+        {demoNavigation.map(item => <NavButton key={item.id} {...item}
+          selected={isNavSelected(screen, item.id)} onPress={setScreen} styles={styles} />)}
         <Text style={styles.sidebarFooter}>OFFLINE • DADOS FICTÍCIOS{'\n'}Nenhum registro clínico real</Text>
       </View> : null}
       <View style={styles.content}>
         {!wide && <View style={styles.topbar}>
           <Image source={originalMark} accessibilityLabel="Logo oficial Ari Sten" resizeMode="contain" style={styles.topLogo} />
           <View><Text style={styles.topName}>Ari Sten</Text><Text style={styles.topCaption}>AVALIAÇÃO CLÍNICA</Text></View>
+          <View style={styles.topbarActions}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={scheme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
+              onPress={() => setOverride(scheme === 'dark' ? 'light' : 'dark')}
+              style={styles.themeToggle}
+            >
+              <Ionicons name={scheme === 'dark' ? 'sunny' : 'moon'} size={20} color={colors.brand.white} />
+            </TouchableOpacity>
+            {/* Generic offline avatar; an uploaded professor photo can replace this source. */}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir perfil do professor"
+              onPress={openProfile} style={styles.profileAvatarButton}>
+              <Image source={demoAvatar} accessibilityLabel="Foto de perfil genérica do professor" style={styles.profileAvatar} />
+            </TouchableOpacity>
+          </View>
         </View>}
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.demoBanner} accessibilityRole="text">
             <Text style={styles.demoBannerText}>MODO DEMONSTRAÇÃO • DADOS FICTÍCIOS</Text>
           </View>
-          <Content screen={screen} scheme={scheme} styles={styles} answers={answers}
-            setAnswers={setAnswers} setScreen={setScreen} setOverride={setOverride} />
+          <Animated.View style={{ opacity: fade }}>
+            <Content screen={screen} scheme={scheme} styles={styles} answers={answers}
+              setAnswers={setAnswers} setScreen={setScreen} setOverride={setOverride}
+              onBack={() => setScreen(profileReturn)} />
+          </Animated.View>
         </ScrollView>
-        {!wide && <View style={styles.bottomNav}>
-          {navigation.map(item => <NavButton key={item.id} {...item} compact
-            selected={screen === item.id} onPress={setScreen} styles={styles} />)}
+        {!wide && <View style={styles.bottomNav} accessibilityLabel="Navegação principal">
+          {demoNavigation.map(item => <DemoNavItemButton key={item.id} item={item} compact={compact}
+            selected={isNavSelected(screen, item.id)} onPress={setScreen} styles={styles} />)}
         </View>}
       </View>
     </View>
