@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1248 1248" role="img" aria-labelledby="title desc">
+<title id="title">Ari Sten — estudo vetorial da marca original</title>
+<desc id="desc">Estrela branca e turquesa, figura humana de braços abertos e faixa de movimento curva, redesenhadas a partir da imagem de referência</desc>
+<defs>
+  <radialGradient id="bg"><stop stop-color="#064457"/><stop offset="1" stop-color="#003246"/></radialGradient>
+  <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#25eadf"/><stop offset="1" stop-color="#13d5c9"/></linearGradient>
+</defs>
+<rect width="1248" height="1248" fill="url(#bg)"/>
+<!-- Contorno principal da estrela, separado para preservar a sobreposição turquesa -->
+<path d="M625 146 C603 146 589 166 578 190 L481 400 C470 425 464 428 436 430 L208 441 C160 444 132 463 133 499 C133 525 147 536 169 555 L345 703 C362 717 364 736 356 765 L323 888 L392 894 L435 750 C443 720 437 706 415 686 L264 551 C242 531 250 516 277 513 L460 497 C494 494 509 483 527 451 L608 292 C623 262 631 266 646 294 L734 467 C746 488 754 490 780 492 L970 508 C1008 511 1009 530 981 557 L852 663 C828 683 811 704 793 746 L981 641 C1079 578 1121 529 1117 492 C1114 458 1082 444 1024 441 L826 433 C796 432 785 425 774 403 L693 213 C673 167 652 146 625 146 Z" fill="#fbfeff"/>
+<path d="M670 234 C649 231 639 249 625 274 C635 286 681 373 728 462 C740 486 750 488 778 491 L968 508 C1008 511 1009 531 981 557 C911 616 828 677 793 746 C940 673 1119 578 1117 492 C1116 455 1079 445 1024 441 L826 433 C795 431 787 423 774 403 L698 245 C689 238 680 234 670 234 Z" fill="url(#mint)"/>
+<path d="M262 551 C273 576 330 619 382 668 C439 716 442 727 430 774 L393 894 L322 888 L357 761 C361 741 358 719 345 703 Z" fill="url(#mint)"/>
+<!-- Pessoa em movimento -->
+<circle cx="634" cy="538" r="60" fill="#fff"/>
+<path d="M395 575 C463 568 527 601 596 622 C657 642 725 609 822 508 C816 591 763 692 687 786 C632 856 575 876 508 884 C549 807 572 737 555 691 C537 641 486 605 395 575 Z" fill="#fff"/>
+<!-- Ponta inferior direita da estrela -->
+<path d="M872 838 L958 1039 C970 1085 938 1100 899 1086 L634 956 C665 937 693 934 718 946 L851 992 C872 999 880 986 874 963 L841 855 Z" fill="#fff"/>
+<!-- Faixa dinâmica atravessando a estrela -->
+<path d="M307 777 C244 828 244 871 288 896 C371 944 527 897 660 855 C807 807 924 747 952 689 C959 765 913 808 792 867 C698 913 556 977 365 1076 C299 1110 270 1068 294 975 C221 952 208 904 225 864 C242 830 270 801 307 777 Z" fill="url(#mint)"/>
+</svg>
