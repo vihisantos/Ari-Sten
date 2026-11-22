@@ -52,7 +52,8 @@ test('prototype session resumes cursor and preserves answers across modules', ()
     db.prepare('UPDATE assessments SET current_module_id=?,current_item_id=? WHERE id=?')
       .run('mna', 'mna-q1', 'session');
     const resumed = db.prepare('SELECT current_module_id,current_item_id FROM assessments WHERE id=?').get('session');
-    assert.deepEqual(resumed, { current_module_id: 'mna', current_item_id: 'mna-q1' });
+    assert.equal(resumed.current_module_id, 'mna');
+    assert.equal(resumed.current_item_id, 'mna-q1');
     assert.equal(db.prepare('SELECT COUNT(*) AS total FROM assessment_answers WHERE assessment_id=?').get('session').total, 2);
     assert.equal(db.prepare("SELECT value_json FROM assessment_answers WHERE item_id='moca-q1'").get().value_json, '"fictício"');
     write.run('session', 'moca', 'moca-q1', 'answered', JSON.stringify('editada'), 't2');
