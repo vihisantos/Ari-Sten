@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
+
+const source = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const entry = source('index.js');
+const app = source('AppExpoGo.tsx');
+const config = source('app.config.js');
+
+test('entrypoint requires explicit opt-in for standalone demo', () => {
+  assert.match(entry, /EXPO_PUBLIC_ARI_DEMO === '1'/);
+  assert.match(entry, /require\('\.\/AppExpoGo'\)/);
+  assert.match(entry, /require\('\.\/App'\)/);
+  assert.match(app, /AssessmentPreview/);
+  assert.match(app, /Não use dados reais de pacientes/);
+  assert.doesNotMatch(app, /PatientsScreen|ProfessorProfileScreen|src\/db\/patients|createPatient|supabase/);
+});
+test('Expo Go strips native plugin only in demo configuration', () => {
+  assert.match(config, /EXPO_PUBLIC_ARI_DEMO === '1'/);
+  assert.match(config, /plugins: \[\]/);
+  assert.match(config, /: original/);
+  assert.match(source('app.json'), /useSQLCipher/);
+});
+test('instructions include reproducible PowerShell Expo Go start', () => {
+  const doc = source('docs/EXPO_GO_IPHONE_DEMO.md');
+  assert.match(doc, /npx expo start --go --tunnel --clear/);
+  assert.match(doc, /npm ci/);
+  assert.match(doc, /Ctrl\+C/);
+});
