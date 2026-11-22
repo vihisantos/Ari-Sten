@@ -11,8 +11,16 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/ari-sten-mark-original.png",
         "backgroundColor": "#003A4A"
-      }
+      },
+      "allowBackup": false
     },
-    "plugins": []
+    "plugins": [
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ]
+    ]
   }
 }
