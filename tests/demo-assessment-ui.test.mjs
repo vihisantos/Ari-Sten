@@ -167,7 +167,11 @@ test('new patient registration reuses the sociodemographic frame flow', () => {
 });
 
 test('cards have comfortable breathing room on small screens', () => {
+  // The scroll gap only separates the banner from the animated content.
   assert.match(shell, /gap: wide \? 28 : 24/);
+  assert.match(shell, /<Animated\.View style=\{\{ opacity: fade, gap: wide \? 22 : 18 \}\}>/);
   assert.match(shell, /paddingBottom: wide \? 48 : 140/);
+  assert.match(shell, /patientDetails: \{ flex: 1, gap: 9 \}/);
+  assert.match(shell, /padding: wide \? 23 : 19, gap: 14/);
   assert.match(assessment, /container: \{ gap: 22 \}/);
 });

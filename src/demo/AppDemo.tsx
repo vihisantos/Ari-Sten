@@ -100,7 +100,7 @@ function makeStyles(
     heading: { color: theme.text, fontSize: wide ? 33 : 30, fontWeight: '800' },
     description: { color: theme.textSecondary, fontSize: 16, lineHeight: 24 },
     card: { backgroundColor: theme.surface, borderRadius: 18, borderWidth: 1, borderColor: theme.border,
-      padding: wide ? 23 : 19, gap: 12 },
+      padding: wide ? 23 : 19, gap: 14 },
     title: { color: theme.text, fontSize: 22, fontWeight: '800' },
     paragraph: { color: theme.textSecondary, fontSize: 15, lineHeight: 23 },
     button: { backgroundColor: theme.primary, borderRadius: 12, minHeight: 52, justifyContent: 'center',
@@ -115,7 +115,8 @@ function makeStyles(
     note: { color: theme.textSecondary, fontSize: 13, marginTop: 6, lineHeight: 20 },
     stageChip: { color: theme.primary, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
     warning: { color: theme.error, fontSize: 14, lineHeight: 21 },
-    patientRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 13 },
+    patientRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+    patientDetails: { flex: 1, gap: 9 },
     avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand.darkTeal,
       alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: colors.brand.white, fontSize: 15, fontWeight: '800' },
@@ -321,7 +322,7 @@ function Content({
       {patients.map(patient => <View key={patient.id} style={styles.card}>
         <View style={styles.patientRow}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{patient.initials}</Text></View>
-          <View style={{ flex: 1, gap: 3 }}>
+          <View style={styles.patientDetails}>
             <Text style={styles.recordName}>{patient.name}</Text>
             <Text style={styles.meta}>Cadastro sociodemográfico concluído nesta sessão.</Text>
             <Text style={styles.stageChip}>{currentPatient?.id === patient.id ? 'AVALIAÇÃO ATUAL' : 'PRONTO PARA AVALIAR'}</Text>
@@ -552,7 +553,7 @@ function DemoShell() {
           <View style={styles.demoBanner} accessibilityRole="text">
             <Text style={styles.demoBannerText}>MODO DEMONSTRAÇÃO • DADOS FICTÍCIOS</Text>
           </View>
-          <Animated.View style={{ opacity: fade }}>
+          <Animated.View style={{ opacity: fade, gap: wide ? 22 : 18 }}>
             <Content screen={screen} scheme={scheme} styles={styles} answers={answers}
               setAnswers={setAnswers} setScreen={setScreen} setOverride={setOverride}
               patients={patients} history={history} currentPatient={currentPatient}

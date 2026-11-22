@@ -65,7 +65,7 @@ test('phone navbar is a floating Figma-style pill with permanent labels', () => 
 
 test('screen changes use a short fade without remounting the input tree', () => {
   assert.match(demo, /Animated\.timing\(fade, \{ toValue: 1, duration: 160, useNativeDriver: true \}\)/);
-  assert.match(demo, /<Animated\.View style=\{\{ opacity: fade \}\}>/);
+  assert.match(demo, /<Animated\.View style=\{\{ opacity: fade, gap: wide \? 22 : 18 \}\}>/);
   assert.match(demo, /useEffect\(\(\) => \{[\s\S]*?\}, \[screen, fade\]\)/);
 });
 
