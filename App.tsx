@@ -14,6 +14,7 @@ import {
 import { colors, getThemeColors } from './src/theme/colors';
 import { PatientsScreen } from './src/components/PatientsScreen';
 import { AssessmentPreview } from './src/components/AssessmentPreview';
+import { ProfessorProfileScreen } from './src/components/ProfessorProfileScreen';
 
 type Screen = 'inicio' | 'pacientes' | 'avaliacoes' | 'historico' | 'configuracoes';
 
@@ -133,6 +134,7 @@ export default function App() {
           <Text style={styles.buttonText}>Alternar para tema {scheme === 'dark' ? 'claro' : 'escuro'}</Text>
         </TouchableOpacity>
       </View>
+      <ProfessorProfileScreen scheme={scheme} />
     </>;
   }
 
