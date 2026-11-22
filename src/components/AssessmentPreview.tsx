@@ -11,6 +11,8 @@ import { MocaPreview } from './MocaPreview';
 import { CharlsonPreview } from './CharlsonPreview';
 import { MnaPreview } from './MnaPreview';
 import { WhoqolOldPreview } from './WhoqolOldPreview';
+import { SppbPreview } from './SppbPreview';
+import { sppbPages } from '../assessment/sppb';
 import { whoqolOldQuestions } from '../assessment/whoqol-old';
 import { mnaItems, mnaInterpretation } from '../assessment/mna';
 import { charlsonSections } from '../assessment/charlson';
@@ -41,7 +43,9 @@ const previewProtocol: AssessmentModule[] = assessmentModules.map(module => ({
             { id: mnaInterpretation.id, title: mnaInterpretation.title, kind: 'instruction' as const }]
           : module.id === 'whoqol-old'
             ? whoqolOldQuestions.map(question => ({ id: question.id, title: `Q.${question.number} ${question.question}`, kind: 'instruction' as const }))
-            : [{ id: `preview-${module.id}`, title: 'Estrutura do módulo em preparação', kind: 'instruction' }],
+            : module.id === 'sppb'
+              ? sppbPages.map(page => ({ id: page.id, title: page.title, kind: 'instruction' as const }))
+              : [{ id: `preview-${module.id}`, title: 'Estrutura do módulo em preparação', kind: 'instruction' }],
 }));
 
 export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
@@ -162,7 +166,7 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
       <View style={styles.marker} accessibilityLabel={`Módulo ${currentIndex + 1} de ${assessmentModules.length}`}>
         <View style={[styles.progress, { width: `${(currentIndex + 1) / assessmentModules.length * 100}%` }]} />
       </View>
-      {current.id === 'silhuetas' ? <SilhouettesDemo scheme={scheme} /> : current.id === 'moca' ? <MocaPreview scheme={scheme} sectionId={cursor.itemId} /> : current.id === 'charlson' ? <CharlsonPreview scheme={scheme} sectionId={cursor.itemId} /> : current.id === 'mna' ? <MnaPreview scheme={scheme} itemId={cursor.itemId} /> : current.id === 'whoqol-old' ? <WhoqolOldPreview scheme={scheme} itemId={cursor.itemId} /> : sourceQuestion ? <>
+      {current.id === 'silhuetas' ? <SilhouettesDemo scheme={scheme} /> : current.id === 'moca' ? <MocaPreview scheme={scheme} sectionId={cursor.itemId} /> : current.id === 'charlson' ? <CharlsonPreview scheme={scheme} sectionId={cursor.itemId} /> : current.id === 'mna' ? <MnaPreview scheme={scheme} itemId={cursor.itemId} /> : current.id === 'whoqol-old' ? <WhoqolOldPreview scheme={scheme} itemId={cursor.itemId} /> : current.id === 'sppb' ? <SppbPreview scheme={scheme} itemId={cursor.itemId} /> : sourceQuestion ? <>
         <Text style={styles.chip}>{sourceQuestion.section.toUpperCase()} • QUESTÃO {sourceQuestion.number} DE {sociodemographicQuestions.length}</Text>
         <Text style={styles.questionTitle}>{sourceQuestion.sourceText}</Text>
         <Text style={styles.body}>Página impressa {sourceQuestion.page === 1 ? '43' : '44'}. Fonte: {sociodemographicSource.title}. Transcrição pendente de revisão visual.</Text>
@@ -214,6 +218,13 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
         style={[styles.indexItem, module.id === current.id && styles.selected]}>
         <Text style={styles.number}>{String(index + 1).padStart(2, '0')}</Text>
         <Text style={styles.indexTitle}>{module.title}</Text>
+      </TouchableOpacity>)}
+      {current.id === 'sppb' && sppbPages.map((page, index) => <TouchableOpacity
+        key={page.id} accessibilityRole="button" accessibilityState={{ selected: cursor.itemId === page.id }}
+        onPress={() => { navigate(jumpTo(previewProtocol, 'sppb', page.id)); }}
+        style={[styles.indexItem, cursor.itemId === page.id && styles.selected]}>
+        <Text style={styles.number}>{String(index + 1).padStart(2, '0')}</Text>
+        <Text style={styles.indexTitle}>{page.printedPage} — {page.title}</Text>
       </TouchableOpacity>)}
       {current.id === 'whoqol-old' && whoqolOldQuestions.map((question, index) => <TouchableOpacity
         key={question.id} accessibilityRole="button" accessibilityState={{ selected: cursor.itemId === question.id }}
