@@ -50,19 +50,28 @@ export function ageFromBirthDate(value: DemoAnswerValue | undefined, today = new
   return age >= 0 && age < 130 ? String(age) : '';
 }
 
+/** Type dd/mm/aaaa automatically, keeping only digits typed or pasted. */
+export function formatBirthDateInput(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
 /** Closing terms need both explicit confirmations before finishing. */
 export function canFinishTerms(confirmations: readonly boolean[]): boolean {
   return confirmations.length === 2 && confirmations.every(Boolean);
 }
 
-/** Store the birth date and keep the age field derived from it. */
+/** Store the masked birth date and keep the age field derived from it. */
 export function applyBirthDateAnswer(
   answers: DemoAnswers,
   value: DemoAnswerValue,
   today = new Date(),
 ): DemoAnswers {
-  const next: DemoAnswers = { ...answers, [patientBirthDateAnswerId]: value };
-  const age = ageFromBirthDate(value, today);
+  const birthDate = formatBirthDateInput(typeof value === 'string' ? value : '');
+  const next: DemoAnswers = { ...answers, [patientBirthDateAnswerId]: birthDate };
+  const age = ageFromBirthDate(birthDate, today);
   if (age) next[patientAgeAnswerId] = age;
   else delete next[patientAgeAnswerId];
   return next;

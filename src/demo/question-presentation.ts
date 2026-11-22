@@ -75,7 +75,7 @@ export const sociodemographicPresentation: readonly DemoField[] = [
     'socio-q04',
     'Data de nascimento:',
     'dd/mm/aaaa',
-    'Exemplo: 15/08/1958. A idade é calculada automaticamente.',
+    'Exemplo: 15/08/1958. As barras aparecem sozinhas e a idade é calculada automaticamente.',
     'calendar-outline',
     'numeric',
   ),

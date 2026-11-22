@@ -192,6 +192,8 @@ test('registration uses clean labels, line inputs and conditional fields', () =>
   assert.match(presentation, /function numberField[\s\S]*?'numeric'/);
   assert.match(presentation, /numberField\('socio-q08-quantidade'/);
   assert.match(presentation, /suggestions: religionSuggestions/);
+  assert.match(presentation, /As barras aparecem sozinhas/);
+  assert.match(assessment, /maxLength=\{field\.id === 'socio-q04' \? 10 : undefined\}/);
 
   const sex = {
     kind: 'radio',

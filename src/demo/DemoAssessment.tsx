@@ -376,6 +376,7 @@ export function DemoAssessment({
           placeholder={field.placeholder}
           placeholderTextColor={theme.textSecondary}
           keyboardType={field.keyboard}
+          maxLength={field.id === 'socio-q04' ? 10 : undefined}
           editable={field.editable !== false}
           autoCorrect={false}
           autoCapitalize={field.keyboard === 'numeric' ? 'none' : 'sentences'}
