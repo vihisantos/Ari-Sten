@@ -19,6 +19,9 @@ test('entrypoint requires explicit opt-in for standalone demo', () => {
 test('Expo Go strips native plugin only in demo configuration', () => {
   assert.match(config, /EXPO_PUBLIC_ARI_DEMO === '1'/);
   assert.match(config, /plugins: \[\]/);
+  // EAS projectId is shared by the demo; its slug must not be overridden.
+  assert.doesNotMatch(config, /slug:\s*['\"]ari-sten-demo['\"]/);
+  assert.match(config, /package: 'com.vihisantos.aristen.demo'/);
   assert.match(config, /: original/);
   assert.match(source('app.json'), /useSQLCipher/);
 });
