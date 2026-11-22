@@ -7,6 +7,8 @@ import {
 } from '../assessment/navigation';
 import { getThemeColors, type ColorScheme } from '../theme/colors';
 import { SilhouettesDemo } from './SilhouettesDemo';
+import { MocaPreview } from './MocaPreview';
+import { mocaSections } from '../assessment/moca';
 import { demoOptions, demoMultiSelect } from '../assessment/demo-options';
 import { clearDemoSession, loadDemoSnapshot, saveDemoAnswer, saveDemoCursor } from '../db/sociodemographic-demo';
 
@@ -24,7 +26,9 @@ const previewProtocol: AssessmentModule[] = assessmentModules.map(module => ({
       title: question.sourceText,
       kind: 'question' as const,
     }))
-    : [{ id: `preview-${module.id}`, title: 'Estrutura do módulo em preparação', kind: 'instruction' }],
+    : module.id === 'moca'
+      ? mocaSections.map(section => ({ id: section.id, title: section.title, kind: 'instruction' as const }))
+      : [{ id: `preview-${module.id}`, title: 'Estrutura do módulo em preparação', kind: 'instruction' }],
 }));
 
 export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
@@ -145,7 +149,7 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
       <View style={styles.marker} accessibilityLabel={`Módulo ${currentIndex + 1} de ${assessmentModules.length}`}>
         <View style={[styles.progress, { width: `${(currentIndex + 1) / assessmentModules.length * 100}%` }]} />
       </View>
-      {current.id === 'silhuetas' ? <SilhouettesDemo scheme={scheme} /> : sourceQuestion ? <>
+      {current.id === 'silhuetas' ? <SilhouettesDemo scheme={scheme} /> : current.id === 'moca' ? <MocaPreview scheme={scheme} sectionId={cursor.itemId} /> : sourceQuestion ? <>
         <Text style={styles.chip}>{sourceQuestion.section.toUpperCase()} • QUESTÃO {sourceQuestion.number} DE {sociodemographicQuestions.length}</Text>
         <Text style={styles.questionTitle}>{sourceQuestion.sourceText}</Text>
         <Text style={styles.body}>Página impressa {sourceQuestion.page === 1 ? '43' : '44'}. Fonte: {sociodemographicSource.title}. Transcrição pendente de revisão visual.</Text>
@@ -197,6 +201,13 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
         style={[styles.indexItem, module.id === current.id && styles.selected]}>
         <Text style={styles.number}>{String(index + 1).padStart(2, '0')}</Text>
         <Text style={styles.indexTitle}>{module.title}</Text>
+      </TouchableOpacity>)}
+      {current.id === 'moca' && mocaSections.map((section, index) => <TouchableOpacity
+        key={section.id} accessibilityRole="button" accessibilityState={{ selected: cursor.itemId === section.id }}
+        onPress={() => { navigate(jumpTo(previewProtocol, 'moca', section.id)); }}
+        style={[styles.indexItem, cursor.itemId === section.id && styles.selected]}>
+        <Text style={styles.number}>{String(index + 1).padStart(2, '0')}</Text>
+        <Text style={styles.indexTitle}>{section.title}</Text>
       </TouchableOpacity>)}
       {current.id === 'sociodemografico' && sociodemographicQuestions.map(question => <TouchableOpacity
         key={question.id} accessibilityRole="button" accessibilityState={{ selected: cursor.itemId === question.id }}
