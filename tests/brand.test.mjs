@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { URL } from 'node:url';
 
 test('paleta oficial possui as cores aprovadas', () => {
   const source = readFileSync(new URL('../src/theme/colors.ts', import.meta.url), 'utf8');
