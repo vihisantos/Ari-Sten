@@ -15,7 +15,7 @@ interface ProfileRow {
 function clean(value: string, max: number, label: string): string {
   const result = value.trim().replace(/\s+/g, ' ');
   if (result.length > max) throw new Error(label + ' deve ter até ' + max + ' caracteres.');
-  if (/[\u0000-\u001f\u007f]/.test(result)) throw new Error(label + ' contém caracteres inválidos.');
+  if ([...result].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) throw new Error(label + ' contém caracteres inválidos.');
   return result;
 }
 
