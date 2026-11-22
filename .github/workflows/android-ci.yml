@@ -24,11 +24,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-      # Transitional bootstrap: PR #9 has no lockfile yet.
-      # Replace npm install with npm ci and enable npm caching once
-      # package-lock.json is committed and SDK versions are verified.
-      - name: Install dependencies (bootstrap)
-        run: npm install --no-audit --no-fund
+          cache: 'npm'
+      - name: Install dependencies (locked)
+        run: npm ci --no-audit --no-fund
       - name: Expo SDK dependency compatibility
         run: npx expo install --check
       - name: TypeScript
