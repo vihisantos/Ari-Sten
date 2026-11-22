@@ -6,15 +6,21 @@ import { URL } from 'node:url';
 const source = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const entry = source('index.js');
 const app = source('AppExpoGo.tsx');
+const demo = source('src/demo/AppDemo.tsx');
+const demoData = source('src/demo/data.ts');
 const config = source('app.config.js');
 
 test('entrypoint requires explicit opt-in for standalone demo', () => {
   assert.match(entry, /EXPO_PUBLIC_ARI_DEMO === '1'/);
   assert.match(entry, /require\('\.\/AppExpoGo'\)/);
   assert.match(entry, /require\('\.\/App'\)/);
-  assert.match(app, /AssessmentPreview/);
+  assert.match(app, /<AppDemo \/>/);
+  assert.match(demo, /DemoAssessment/);
   assert.match(app, /Não use dados reais de pacientes/);
-  assert.doesNotMatch(app, /PatientsScreen|ProfessorProfileScreen|src\/db\/patients|createPatient|supabase/);
+  assert.match(demoData, /Não use dados reais de pacientes/);
+  for (const sourceText of [app, demo, demoData]) {
+    assert.doesNotMatch(sourceText, /PatientsScreen|ProfessorProfileScreen|src\/db\/patients|createPatient|supabase/);
+  }
 });
 test('Expo Go strips native plugin only in demo configuration', () => {
   assert.match(config, /EXPO_PUBLIC_ARI_DEMO === '1'/);
