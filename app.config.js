@@ -5,7 +5,15 @@ const original = require('./app.json').expo;
 const demo = process.env.EXPO_PUBLIC_ARI_DEMO === '1';
 module.exports = {
   expo: demo
-    ? { ...original, name: 'Ari Sten Demo', slug: 'ari-sten-demo',
-        plugins: [], extra: { ...(original.extra || {}), demoOnly: true } }
+    ? {
+        ...original,
+        name: 'Ari Sten Demo',
+        slug: 'ari-sten-demo',
+        // Pacote exclusivo da demonstração: nunca colide com o clínico no dispositivo.
+        android: { ...(original.android || {}), package: 'com.vhilabs.aristen.demo' },
+        // Sem plugins nativos (SQLCipher/splash) no build Expo Go demo.
+        plugins: [],
+        extra: { ...(original.extra || {}), demoOnly: true },
+      }
     : original,
 };

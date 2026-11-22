@@ -1,0 +1,45 @@
+# .easignore substitui .gitignore — copiar seu conteúdo e acrescentar exclusões locais.
+
+# --- Conteúdo de .gitignore ---
+node_modules/
+.expo/
+dist/
+build/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+android/.gradle/
+android/local.properties
+ios/Pods/
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.backup
+*.bak
+backups/
+exports/
+patient-data/
+.DS_Store
+
+# --- Referências e artefatos que não devem ir para o EAS ---
+.agents/
+ari-sten-or-gestao-fisioterapica/
+.vscode/
+.idea/
+docs/
+tests/
+.github/
+web-build/
+.cache/
+.turbo/
+.expo-shared/
+*.tmp
