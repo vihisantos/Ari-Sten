@@ -18,7 +18,13 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { WelcomeHero } from '../components/WelcomeHero';
 import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { DemoAssessment } from './DemoAssessment';
-import { demoHistory, demoNotice, demoPatients, demoProfessor, type DemoAnswers } from './data';
+import {
+  demoNotice,
+  demoProfessor,
+  type DemoAnswers,
+  type DemoHistoryEntry,
+  type DemoPatientRecord,
+} from './data';
 import {
   demoNavigation,
   isNavSelected,
@@ -26,6 +32,12 @@ import {
   type DemoNavItem,
   type DemoScreen,
 } from './navigation';
+import {
+  canFinishPatient,
+  nextPatientId,
+  patientInitialsFromName,
+  patientNameFromAnswers,
+} from './patient-flow';
 
 // React Native loads bundled static image assets through require().
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -80,7 +92,7 @@ function makeStyles(
       borderWidth: 3, borderColor: colors.brand.turquoise },
     content: { flex: 1 },
     // Extra bottom room keeps forms and Voltar/Continuar clear of the floating pill.
-    scroll: { padding: wide ? 32 : 20, paddingBottom: wide ? 40 : 132, gap: 18, maxWidth: 1040,
+    scroll: { padding: wide ? 32 : 20, paddingBottom: wide ? 48 : 140, gap: wide ? 28 : 24, maxWidth: 1040,
       width: '100%', alignSelf: 'center' },
     demoBanner: { backgroundColor: colors.brand.turquoise, borderRadius: 10, paddingVertical: 9,
       paddingHorizontal: 12, alignItems: 'center' },
@@ -92,7 +104,7 @@ function makeStyles(
     title: { color: theme.text, fontSize: 22, fontWeight: '800' },
     paragraph: { color: theme.textSecondary, fontSize: 15, lineHeight: 23 },
     button: { backgroundColor: theme.primary, borderRadius: 12, minHeight: 52, justifyContent: 'center',
-      alignItems: 'center', paddingHorizontal: 18, alignSelf: 'flex-start' },
+      alignItems: 'center', flexDirection: 'row', gap: 9, paddingHorizontal: 20, alignSelf: 'flex-start' },
     buttonText: { color: theme.primaryText, fontSize: 15, fontWeight: '700' },
     secondaryButton: { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1,
       borderRadius: 12, padding: 17, flex: 1, minHeight: 80 },
@@ -243,65 +255,126 @@ interface ContentProps {
   setAnswers: React.Dispatch<React.SetStateAction<DemoAnswers>>;
   setScreen: (screen: DemoScreen) => void;
   setOverride: React.Dispatch<React.SetStateAction<'light' | 'dark' | null>>;
+  patients: DemoPatientRecord[];
+  history: DemoHistoryEntry[];
+  currentPatient: DemoPatientRecord | null;
+  assessmentKey: number;
+  assessmentStartModule: number;
   onBack: () => void;
+  onNewPatient: () => void;
+  onCancelRegistration: () => void;
+  onFinishRegistration: (answers: DemoAnswers) => void;
 }
 
 /**
  * Stable element type across answer updates: typing in a TextInput only updates
  * props, so focus and the on-screen keyboard are preserved.
  */
-function Content({ screen, scheme, styles, answers, setAnswers, setScreen, setOverride, onBack }: ContentProps) {
+function Content({
+  screen,
+  scheme,
+  styles,
+  answers,
+  setAnswers,
+  setScreen,
+  setOverride,
+  patients,
+  history,
+  currentPatient,
+  assessmentKey,
+  assessmentStartModule,
+  onBack,
+  onNewPatient,
+  onCancelRegistration,
+  onFinishRegistration,
+}: ContentProps) {
   const theme = getThemeColors(scheme);
   if (screen === 'inicio') {
     return <>
       <Text style={styles.heading}>Início</Text>
       <Text style={styles.description}>Explore a interface completa com dados fictícios e sem registrar informações reais.</Text>
-      <WelcomeHero scheme={scheme} demo onStart={() => setScreen('avaliacoes')} />
+      <WelcomeHero scheme={scheme} demo onStart={onNewPatient} />
       <Text style={styles.kicker}>ACESSO RÁPIDO</Text>
       <View style={styles.quickLinks}>
-        <QuickLink id="pacientes" title="Pacientes" caption="Ver lista fictícia →" onPress={setScreen} styles={styles} />
-        <QuickLink id="avaliacoes" title="Avaliações" caption="Abrir os 12 módulos →" onPress={setScreen} styles={styles} />
-        <QuickLink id="historico" title="Histórico" caption="Ver registros ilustrativos →" onPress={setScreen} styles={styles} />
+        <QuickLink id="pacientes" title="Pacientes" caption="Cadastrar novo paciente →" onPress={setScreen} styles={styles} />
+        <QuickLink id="avaliacoes" title="Avaliações" caption="Continuar os 12 módulos →" onPress={setScreen} styles={styles} />
+        <QuickLink id="historico" title="Histórico" caption="Ver atividades desta sessão →" onPress={setScreen} styles={styles} />
       </View>
     </>;
   }
   if (screen === 'pacientes') {
     return <>
       <Text style={styles.heading}>Pacientes</Text>
-      <Text style={styles.description}>Lista ilustrativa de pacientes fictícios, definida localmente para demonstração visual.</Text>
+      <Text style={styles.description}>Cadastre um paciente para iniciar a avaliação. A lista começa vazia e existe apenas nesta sessão.</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Novo paciente" onPress={onNewPatient} style={styles.button}>
+        <Ionicons name="add" size={20} color={theme.primaryText} />
+        <Text style={styles.buttonText}>Novo paciente</Text>
+      </TouchableOpacity>
       <View style={styles.card}>
-        <Text style={styles.stageChip}>SOMENTE DADOS FICTÍCIOS</Text>
+        <Text style={styles.stageChip}>NENHUM DADO É GRAVADO</Text>
         <Text style={styles.warning}>{demoNotice}</Text>
       </View>
-      {demoPatients.map(patient => <View key={patient.id} style={styles.card}>
+      {patients.length === 0 ? <View style={styles.card}>
+        <Text style={styles.title}>Nenhum paciente cadastrado</Text>
+        <Text style={styles.paragraph}>Toque em Novo paciente para informar o nome e os dados sociodemográficos antes de começar.</Text>
+      </View> : null}
+      {patients.map(patient => <View key={patient.id} style={styles.card}>
         <View style={styles.patientRow}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{patient.initials}</Text></View>
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={styles.recordName}>{patient.name}</Text>
-            <Text style={styles.meta}>{patient.situation} • {patient.module}</Text>
-            <Text style={styles.meta}>{patient.note}</Text>
+            <Text style={styles.meta}>Cadastro sociodemográfico concluído nesta sessão.</Text>
+            <Text style={styles.stageChip}>{currentPatient?.id === patient.id ? 'AVALIAÇÃO ATUAL' : 'PRONTO PARA AVALIAR'}</Text>
           </View>
         </View>
       </View>)}
     </>;
   }
+  if (screen === 'novo-paciente') {
+    return <>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancelar cadastro"
+        onPress={onCancelRegistration} style={styles.profileBack}>
+        <Ionicons name="arrow-back" size={20} color={theme.primary} />
+        <Text style={styles.profileBackText}>Cancelar cadastro</Text>
+      </TouchableOpacity>
+      <DemoAssessment
+        scheme={scheme}
+        answers={answers}
+        onAnswersChange={setAnswers}
+        mode="cadastro"
+        onFinish={onFinishRegistration}
+        onCancel={onCancelRegistration}
+      />
+    </>;
+  }
   if (screen === 'avaliacoes') {
     return <>
-      <Text style={styles.stageChip}>12 MÓDULOS • FORMULÁRIOS INTERATIVOS • SOMENTE DADOS FICTÍCIOS</Text>
-      <DemoAssessment scheme={scheme} answers={answers} onAnswersChange={setAnswers} />
+      <Text style={styles.stageChip}>12 MÓDULOS • FORMULÁRIOS INTERATIVOS • NÃO INFORME DADOS REAIS</Text>
+      <DemoAssessment
+        key={`avaliacao-${assessmentKey}`}
+        scheme={scheme}
+        answers={answers}
+        onAnswersChange={setAnswers}
+        startModuleIndex={assessmentStartModule}
+        patientName={currentPatient?.name}
+      />
     </>;
   }
   if (screen === 'historico') {
     return <>
       <Text style={styles.heading}>Histórico</Text>
-      <Text style={styles.description}>Registros inventados para mostrar o layout do acompanhamento.</Text>
-      {demoHistory.map(entry => <View key={entry.id} style={styles.card}>
+      <Text style={styles.description}>Atividades criadas nesta sessão, sem persistência após fechar o aplicativo.</Text>
+      {history.length === 0 ? <View style={styles.card}>
+        <Text style={styles.title}>Nenhuma atividade ainda</Text>
+        <Text style={styles.paragraph}>Cadastre um paciente para registrar o início da avaliação aqui.</Text>
+      </View> : null}
+      {history.map(entry => <View key={entry.id} style={styles.card}>
         <Text style={styles.recordName}>{entry.module}</Text>
         <Text style={styles.meta}>{entry.patient} • {entry.when}</Text>
         <Text style={styles.stageChip}>{entry.state}</Text>
       </View>)}
       <View style={styles.card}>
-        <Text style={styles.warning}>Nenhum escore clínico é calculado nesta demonstração. Os registros acima não representam atendimentos reais.</Text>
+        <Text style={styles.warning}>Nenhum escore clínico é calculado nesta demonstração. Nenhum registro é gravado em banco ou serviço externo.</Text>
       </View>
     </>;
   }
@@ -337,7 +410,7 @@ function Content({ screen, scheme, styles, answers, setAnswers, setScreen, setOv
     </View>
     <View style={styles.card}>
       <Text style={styles.title}>Modo demonstração</Text>
-      <Text style={styles.paragraph}>Esta experiência usa apenas dados locais fictícios. Não há banco clínico, SQLCipher, serviços externos nem armazenamento de registros reais.</Text>
+      <Text style={styles.paragraph}>Esta experiência usa apenas dados informados nesta sessão. Não há banco clínico, SQLCipher, serviços externos nem armazenamento de registros reais.</Text>
       <Text style={styles.warning}>{demoNotice}</Text>
     </View>
     <View style={styles.card}>
@@ -377,6 +450,11 @@ function DemoShell() {
   const [screen, setScreen] = useState<DemoScreen>('inicio');
   const [profileReturn, setProfileReturn] = useState<DemoScreen>('inicio');
   const [answers, setAnswers] = useState<DemoAnswers>({});
+  const [patients, setPatients] = useState<DemoPatientRecord[]>([]);
+  const [history, setHistory] = useState<DemoHistoryEntry[]>([]);
+  const [currentPatient, setCurrentPatient] = useState<DemoPatientRecord | null>(null);
+  const [assessmentKey, setAssessmentKey] = useState(0);
+  const [assessmentStartModule, setAssessmentStartModule] = useState(0);
   const scheme = override ?? (systemScheme === 'dark' ? 'dark' : 'light');
   const theme = useMemo(() => getThemeColors(scheme), [scheme]);
   const wide = width >= 800;
@@ -386,6 +464,7 @@ function DemoShell() {
     [theme, scheme, wide, compact, bottomInset],
   );
   const fade = useRef(new Animated.Value(1)).current;
+  const selectedScreen: DemoScreen = screen === 'novo-paciente' ? 'pacientes' : screen;
 
   useEffect(() => {
     fade.setValue(0.72);
@@ -395,6 +474,43 @@ function DemoShell() {
   function openProfile() {
     setProfileReturn(profileReturnScreen(screen));
     setScreen('perfil');
+  }
+
+  function openNewPatient() {
+    setAnswers({});
+    setCurrentPatient(null);
+    setAssessmentStartModule(0);
+    setAssessmentKey(key => key + 1);
+    setScreen('novo-paciente');
+  }
+
+  function cancelRegistration() {
+    setAnswers({});
+    setScreen('pacientes');
+  }
+
+  function finishRegistration(finishedAnswers: DemoAnswers) {
+    if (!canFinishPatient(finishedAnswers)) return;
+    const name = patientNameFromAnswers(finishedAnswers);
+    const record: DemoPatientRecord = {
+      id: nextPatientId(patients.length),
+      name,
+      initials: patientInitialsFromName(name),
+      answers: finishedAnswers,
+    };
+    setPatients(current => [...current, record]);
+    setCurrentPatient(record);
+    setHistory(current => [{
+      id: `historico-${record.id}`,
+      patient: record.name,
+      module: 'Avaliação iniciada',
+      when: 'Nesta sessão',
+      state: 'Cadastro sociodemográfico concluído',
+    }, ...current]);
+    setAnswers(finishedAnswers);
+    setAssessmentStartModule(1);
+    setAssessmentKey(key => key + 1);
+    setScreen('avaliacoes');
   }
 
   return <SafeAreaView style={styles.root}>
@@ -409,7 +525,7 @@ function DemoShell() {
           <Text style={styles.demoSidebarBadgeText}>MODO DEMONSTRAÇÃO</Text>
         </View>
         {demoNavigation.map(item => <NavButton key={item.id} {...item}
-          selected={isNavSelected(screen, item.id)} onPress={setScreen} styles={styles} />)}
+          selected={isNavSelected(selectedScreen, item.id)} onPress={setScreen} styles={styles} />)}
         <Text style={styles.sidebarFooter}>OFFLINE • DADOS FICTÍCIOS{'\n'}Nenhum registro clínico real</Text>
       </View> : null}
       <View style={styles.content}>
@@ -439,12 +555,17 @@ function DemoShell() {
           <Animated.View style={{ opacity: fade }}>
             <Content screen={screen} scheme={scheme} styles={styles} answers={answers}
               setAnswers={setAnswers} setScreen={setScreen} setOverride={setOverride}
-              onBack={() => setScreen(profileReturn)} />
+              patients={patients} history={history} currentPatient={currentPatient}
+              assessmentKey={assessmentKey} assessmentStartModule={assessmentStartModule}
+              onBack={() => setScreen(profileReturn)}
+              onNewPatient={openNewPatient}
+              onCancelRegistration={cancelRegistration}
+              onFinishRegistration={finishRegistration} />
           </Animated.View>
         </ScrollView>
         {!wide && <View style={styles.bottomNav} accessibilityLabel="Navegação principal">
           {demoNavigation.map(item => <DemoNavItemButton key={item.id} item={item} compact={compact}
-            selected={isNavSelected(screen, item.id)} onPress={setScreen} styles={styles} />)}
+            selected={isNavSelected(selectedScreen, item.id)} onPress={setScreen} styles={styles} />)}
         </View>}
       </View>
     </View>

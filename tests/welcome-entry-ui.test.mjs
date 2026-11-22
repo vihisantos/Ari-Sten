@@ -20,6 +20,6 @@ test('welcome retains original brand and uses non-blocking native animation', ()
 test('both app entrances use shared welcome hero', () => {
   assert.match(app, /<WelcomeHero scheme=\{scheme\} onStart=\{\(\) => setScreen\('avaliacoes'\)\}/);
   assert.match(demoEntry, /<AppDemo \/>/);
-  assert.match(demo, /<WelcomeHero scheme=\{scheme\} demo onStart=\{\(\) => setScreen\('avaliacoes'\)\}/);
+  assert.match(demo, /<WelcomeHero scheme=\{scheme\} demo onStart=\{onNewPatient\}/);
   assert.match(welcome, /Sem dados clínicos/);
 });

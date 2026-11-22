@@ -17,17 +17,17 @@ npx expo start --go --tunnel --clear
 ```
 
 3. Com o servidor em execução, abra o **Expo Go** no iPhone e leia o QR exibido no terminal. Se o túnel pedir dependência ngrok, siga a instrução do Expo. O computador deve continuar ligado.
-4. Toque em **Abrir demonstração**. A navbar flutuante tem cinco destinos com ícone e texto sempre visíveis; no canto direito do cabeçalho, o botão de tema alterna claro/escuro e a bolha de foto abre o perfil fictício do professor, com **Voltar** ao destino anterior. Em **Avaliações**, use o cabeçalho com progresso, o índice de seções sob demanda e o rodapé **Voltar / Continuar** para percorrer os 12 módulos. Cada seção é dividida em quadros curtos e adaptativos ao tamanho da tela; listas longas e materiais originais ficam em um quadro próprio. Preencha campos de texto, seleções e datas com respostas inventadas; as respostas ficam em memória enquanto a demonstração está aberta e o foco do teclado é preservado durante a digitação.
+4. Toque em **Abrir demonstração**. A navbar flutuante tem cinco destinos com ícone e texto sempre visíveis; no canto direito do cabeçalho, o botão de tema alterna claro/escuro e a bolha de foto abre o perfil fictício do professor, com **Voltar** ao destino anterior. Em **Pacientes**, a lista começa vazia: toque em **Novo paciente** para informar o nome e percorrer o questionário sociodemográfico em quadros curtos. O botão **Começar avaliação** registra o paciente apenas na memória e abre a avaliação a partir do módulo seguinte, com o nome já identificado no cabeçalho. Em **Avaliações**, use o cabeçalho com progresso, o índice de seções sob demanda e o rodapé **Voltar / Continuar** para percorrer os módulos restantes. Não informe dados reais: as respostas desaparecem ao fechar o aplicativo e o foco do teclado é preservado durante a digitação.
 5. Ao terminar: `Ctrl+C` e `Remove-Item Env:EXPO_PUBLIC_ARI_DEMO`.
 
 O **GitHub não gera nem hospeda um QR Expo Go permanente**. Precisamos iniciar o servidor localmente para produzir o código de acesso. A versão do Expo Go no iPhone precisa suportar o SDK Expo 58 deste projeto; caso contrário, será preciso atualizar compatibilidades ou usar um development build.
 
 ### Proteções
-- Flag `EXPO_PUBLIC_ARI_DEMO=1`: entrada isolada, sem telas de pacientes e sem prontuário.
+- Flag `EXPO_PUBLIC_ARI_DEMO=1`: entrada isolada, sem telas clínicas de pacientes e sem prontuário.
 - No modo normal a configuração clínica SQLCipher é mantida.
 - Perguntas, alternativas e regras vêm dos catálogos originais; a demonstração não inventa escores, interpretações nem validações clínicas.
 - Módulos ainda não transcritos aparecem como **em desenvolvimento**.
-- Respostas fictícias dos formulários ficam somente em memória; não há dados pessoais, backup, prontuário nem persistência identificável.
+- Pacientes e respostas criados na demonstração ficam somente em memória; não há banco, backup, prontuário nem persistência identificável.
 - CI verde não substitui teste físico no iPhone.
 
 Dependências: PR #34 (nove silhuetas) e issue #19 (segurança clínica).
