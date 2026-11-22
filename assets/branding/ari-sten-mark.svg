@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Ari Sten — estrela de movimento e saúde</title>
+<desc id="desc">Estrela branca e turquesa envolvendo uma pessoa com braços abertos, atravessada por uma faixa de movimento.</desc>
+<rect width="512" height="512" rx="108" fill="#003A4A"/>
+<path d="M254 66 Q265 50 278 75 L333 175 Q339 185 354 186 L459 192 Q484 194 475 217 Q471 224 459 233 L381 304 L406 416 Q410 443 385 440 L273 388 L166 440 Q140 451 140 422 L156 308 L57 226 Q40 212 52 198 Q58 191 71 190 L174 185 Q190 184 198 168 Z" fill="none" stroke="#F8FEFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M278 76 L333 175 Q339 185 354 186 L459 192 Q484 194 475 217 Q471 224 459 233 L381 304" fill="none" stroke="#20DCCE" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="255" cy="236" r="25" fill="#FFFFFF"/>
+<path d="M150 271 Q206 284 250 315 Q277 308 343 250 Q329 312 289 347 Q270 369 228 387 Q237 340 218 316 Q194 287 150 271Z" fill="#FFFFFF"/>
+<path d="M118 392 Q161 429 257 389 Q341 355 391 321 Q393 353 346 377 Q213 472 122 439 Q92 429 108 402Z" fill="#20DCCE"/>
+</svg>
