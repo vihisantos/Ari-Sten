@@ -38,6 +38,7 @@ import {
   type DemoSection,
 } from './assessment-flow';
 import type { DemoAnswerValue, DemoAnswers } from './data';
+import { canFinishPatient } from './patient-flow';
 
 const lockedNumbers: readonly number[] = demoLockedNumbers;
 const dateQuestions = new Set([4]);
@@ -191,7 +192,7 @@ function buildSections(moduleId: string): DemoSection[] {
 
 function makeStyles(theme: ReturnType<typeof getThemeColors>) {
   return StyleSheet.create({
-    container: { gap: 16 },
+    container: { gap: 22 },
     header: { backgroundColor: colors.brand.deepTeal, borderRadius: 18, padding: 20, gap: 12 },
     eyebrow: { color: colors.brand.turquoise, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
     heading: { color: colors.brand.white, fontSize: 24, fontWeight: '800' },
@@ -240,6 +241,7 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>) {
     footerText: { color: theme.primaryText, fontSize: 16, fontWeight: '800' },
     footerSecondaryText: { color: theme.text, fontSize: 16, fontWeight: '800' },
     development: { color: theme.error, fontSize: 15, lineHeight: 22 },
+    formError: { color: theme.error, fontSize: 14, lineHeight: 20, fontWeight: '700' },
     modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
     modalSheet: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20,
       padding: 20, maxHeight: '85%' },
@@ -256,38 +258,70 @@ export function DemoAssessment({
   scheme,
   answers,
   onAnswersChange,
+  mode = 'avaliacao',
+  startModuleIndex = 0,
+  patientName,
+  onFinish,
+  onCancel,
 }: {
   scheme: ColorScheme;
   answers: DemoAnswers;
   onAnswersChange: (answers: DemoAnswers) => void;
+  /** Cadastro reuses the sociodemographic catalog before the assessment starts. */
+  mode?: 'cadastro' | 'avaliacao';
+  startModuleIndex?: number;
+  patientName?: string;
+  onFinish?: (answers: DemoAnswers) => void;
+  onCancel?: () => void;
 }) {
   const { width } = useWindowDimensions();
   const budget = width >= 800 ? 5 : 3;
   const theme = useMemo(() => getThemeColors(scheme), [scheme]);
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const [cursor, setCursor] = useState<DemoCursor>({ moduleIndex: 0, sectionIndex: 0, pageIndex: 0 });
+  const registration = mode === 'cadastro';
+  const moduleCount = registration ? 1 : assessmentModules.length;
+  const [cursor, setCursor] = useState<DemoCursor>({
+    moduleIndex: registration ? 0 : startModuleIndex,
+    sectionIndex: 0,
+    pageIndex: 0,
+  });
   const [indexOpen, setIndexOpen] = useState(false);
+  const [formError, setFormError] = useState('');
   const { moduleIndex, sectionIndex, pageIndex } = cursor;
-  const currentModule = assessmentModules[moduleIndex];
+  const currentModule = registration
+    ? { ...assessmentModules[0], title: 'Novo paciente' }
+    : assessmentModules[moduleIndex];
   const sections = useMemo(() => buildSections(currentModule.id), [currentModule.id]);
   const layouts = useMemo(() => buildLayout(sections, budget), [sections, budget]);
   const section = layouts[sectionIndex];
   const page = section.pages[pageIndex];
   const isDevelopment = developmentModules.has(currentModule.id);
-  const progress = progressFor(cursor, layouts, assessmentModules.length);
-  const atStart = isFirstCursor(cursor);
-  const atEnd = isLastCursor(cursor, layouts, assessmentModules.length);
+  const progress = progressFor(cursor, layouts, moduleCount);
+  const atStart = registration
+    ? isFirstCursor(cursor)
+    : cursor.moduleIndex === startModuleIndex && cursor.sectionIndex === 0 && cursor.pageIndex === 0;
+  const atEnd = isLastCursor(cursor, layouts, moduleCount);
 
   function updateAnswer(id: string, value: DemoAnswerValue) {
+    setFormError('');
     onAnswersChange(applyAnswer(answers, id, value));
   }
 
   function toggleOption(field: DemoChoiceField, option: string) {
+    setFormError('');
     onAnswersChange(toggleChoiceAnswer(answers, field, option));
   }
 
   function goNext() {
-    setCursor(current => nextCursor(current, layouts, assessmentModules.length));
+    if (registration && atEnd) {
+      if (!canFinishPatient(answers)) {
+        setFormError('Informe o nome do paciente para continuar.');
+        return;
+      }
+      onFinish?.(answers);
+      return;
+    }
+    setCursor(current => nextCursor(current, layouts, moduleCount));
   }
 
   function goBack() {
@@ -362,9 +396,16 @@ export function DemoAssessment({
 
   return <View style={styles.container}>
     <View style={styles.header}>
-      <Text style={styles.eyebrow}>DEMONSTRAÇÃO INTERATIVA • SEM DADOS REAIS</Text>
+      <Text style={styles.eyebrow}>
+        {registration ? 'CADASTRO DO PACIENTE • SEM DADOS REAIS' : 'DEMONSTRAÇÃO INTERATIVA • SEM DADOS REAIS'}
+      </Text>
       <Text style={styles.heading}>{currentModule.title}</Text>
-      <Text style={styles.caption}>Módulo {moduleIndex + 1} de {assessmentModules.length} • Páginas {currentModule.pages} do formulário original</Text>
+      <Text style={styles.caption}>
+        {registration
+          ? 'Etapa 1 de 2 • responda nome e dados sociodemográficos antes de iniciar a avaliação'
+          : `Módulo ${moduleIndex + 1} de ${assessmentModules.length} • Páginas ${currentModule.pages} do formulário original`}
+      </Text>
+      {!registration && patientName ? <Text style={styles.caption}>Paciente: {patientName}</Text> : null}
       <View style={styles.progressTrack} accessibilityLabel={`Progresso ${Math.round(progress)} por cento`}>
         <View style={[styles.progressFill, { width: `${progress}%` }]} />
       </View>
@@ -409,16 +450,27 @@ export function DemoAssessment({
       {page.fields.map(field => <View key={field.id} style={styles.field}>{renderField(field)}</View>)}
     </View>
 
+    {formError ? <Text style={styles.formError} accessibilityRole="alert">{formError}</Text> : null}
+
     <View style={styles.footer}>
-      <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: atStart }}
-        disabled={atStart} onPress={goBack}
-        style={[styles.footerButton, styles.footerSecondary, atStart && styles.footerDisabled]}>
-        <Text style={styles.footerSecondaryText}>Voltar</Text>
-      </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: atEnd }}
-        disabled={atEnd} onPress={goNext}
-        style={[styles.footerButton, atEnd && styles.footerDisabled]}>
-        <Text style={styles.footerText}>Continuar</Text>
+      {registration && atStart ? (
+        <TouchableOpacity accessibilityRole="button" onPress={onCancel}
+          style={[styles.footerButton, styles.footerSecondary]}>
+          <Text style={styles.footerSecondaryText}>Cancelar</Text>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: atStart }}
+          disabled={atStart} onPress={goBack}
+          style={[styles.footerButton, styles.footerSecondary, atStart && styles.footerDisabled]}>
+          <Text style={styles.footerSecondaryText}>Voltar</Text>
+        </TouchableOpacity>
+      )}
+      <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: atEnd && !registration }}
+        disabled={atEnd && !registration} onPress={goNext}
+        style={[styles.footerButton, atEnd && !registration && styles.footerDisabled]}>
+        <Text style={styles.footerText}>
+          {registration && atEnd ? 'Começar avaliação' : 'Continuar'}
+        </Text>
       </TouchableOpacity>
     </View>
 

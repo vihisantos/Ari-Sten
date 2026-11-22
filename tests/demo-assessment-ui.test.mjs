@@ -84,12 +84,12 @@ test('long sections are split into adaptive frames rendered one frame at a time'
 
 test('footer navigation delegates Voltar and Continuar to tested transitions', () => {
   assert.match(assessment, />Voltar</);
-  assert.match(assessment, />Continuar</);
+  assert.match(assessment, /'Continuar'/);
   assert.match(assessment, /disabled=\{atStart\}/);
-  assert.match(assessment, /disabled=\{atEnd\}/);
+  assert.match(assessment, /disabled=\{atEnd && !registration\}/);
   assert.match(assessment, /function goNext\(\)/);
   assert.match(assessment, /function goBack\(\)/);
-  assert.match(assessment, /nextCursor\(current, layouts, assessmentModules\.length\)/);
+  assert.match(assessment, /nextCursor\(current, layouts, moduleCount\)/);
   assert.match(assessment, /previousCursor\(current, layouts\)/);
   assert.match(assessment, /cursorForSection\(current, index\)/);
   assert.match(assessment, /cursorForModuleSection\(module, targetSection\)/);
@@ -112,7 +112,7 @@ test('section index is available on demand through an accessible modal', () => {
 test('fictional answers survive section changes without persistence', () => {
   assert.match(data, /export type DemoAnswers = Record<string, DemoAnswerValue>/);
   assert.match(shell, /useState<DemoAnswers>\(\{\}\)/);
-  assert.match(shell, /<DemoAssessment scheme=\{scheme\} answers=\{answers\} onAnswersChange=\{setAnswers\} \/>/);
+  assert.match(shell, /<DemoAssessment[\s\S]*?scheme=\{scheme\}[\s\S]*?answers=\{answers\}[\s\S]*?onAnswersChange=\{setAnswers\}/);
   assert.match(assessment, /onAnswersChange\(applyAnswer\(answers, id, value\)\)/);
   assert.match(assessment, /onAnswersChange\(toggleChoiceAnswer\(answers, field, option\)\)/);
   assert.match(flow, /export function applyAnswer\(/);
@@ -147,4 +147,27 @@ test('interactive demo stays isolated from clinical code and native plugins', ()
   }
   assert.match(config, /plugins: \[\]/);
   assert.match(clinicalConfig, /useSQLCipher/);
+});
+
+test('new patient registration reuses the sociodemographic frame flow', () => {
+  assert.match(shell, /screen === 'novo-paciente'/);
+  assert.match(shell, /mode="cadastro"/);
+  assert.match(shell, /onFinish=\{onFinishRegistration\}/);
+  assert.match(shell, /onCancel=\{onCancelRegistration\}/);
+  assert.match(assessment, /mode = 'avaliacao'/);
+  assert.match(assessment, /startModuleIndex = 0/);
+  assert.match(assessment, /const registration = mode === 'cadastro'/);
+  assert.match(assessment, /const moduleCount = registration \? 1 : assessmentModules\.length/);
+  assert.match(assessment, /canFinishPatient\(answers\)/);
+  assert.match(assessment, /Começar avaliação/);
+  assert.match(assessment, /Informe o nome do paciente para continuar\./);
+  assert.match(assessment, /accessibilityRole="alert"/);
+  assert.match(shell, /setAssessmentStartModule\(1\)/);
+  assert.match(shell, /key=\{`avaliacao-\$\{assessmentKey\}`\}/);
+});
+
+test('cards have comfortable breathing room on small screens', () => {
+  assert.match(shell, /gap: wide \? 28 : 24/);
+  assert.match(shell, /paddingBottom: wide \? 48 : 140/);
+  assert.match(assessment, /container: \{ gap: 22 \}/);
 });

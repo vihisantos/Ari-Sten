@@ -77,13 +77,40 @@ test('demo mode is visibly announced on every layout', () => {
   assert.match(demo, /Nenhum registro clínico real/);
 });
 
-test('patients and history are fictional local constants', () => {
-  assert.match(data, /demoPatients: DemoPatient\[\]/);
-  assert.match(data, /demoHistory: DemoHistoryEntry\[\]/);
-  assert.match(data, /Paciente Fictício 01/);
-  assert.match(data, /Data ilustrativa/);
+test('patients and history start empty and are built only in this session', () => {
+  assert.doesNotMatch(data, /demoPatients|Paciente Fictício|Data ilustrativa/);
+  assert.match(data, /export interface DemoPatientRecord/);
+  assert.match(data, /export interface DemoHistoryEntry/);
+  assert.match(data, /Não informe dados reais de pacientes/);
   assert.doesNotMatch(data, /new Date|Date\.now|Math\.random/);
   assert.doesNotMatch(data, /CPF|telefone|email@/i);
+  assert.match(demo, /useState<DemoPatientRecord\[\]>\(\[\]\)/);
+  assert.match(demo, /useState<DemoHistoryEntry\[\]>\(\[\]\)/);
+});
+
+test('patients tab starts empty with a prominent new patient action', () => {
+  assert.match(demo, /accessibilityLabel="Novo paciente"/);
+  assert.match(demo, />Novo paciente</);
+  assert.match(demo, /Nenhum paciente cadastrado/);
+  assert.match(demo, /onPress=\{onNewPatient\}/);
+  assert.doesNotMatch(demo, /Lista ilustrativa de pacientes fictícios/);
+  assert.match(demo, /NENHUM DADO É GRAVADO/);
+});
+
+test('finishing registration creates a local patient and starts the remaining assessment', () => {
+  assert.match(demo, /function finishRegistration\(finishedAnswers: DemoAnswers\)/);
+  assert.match(demo, /patientNameFromAnswers\(finishedAnswers\)/);
+  assert.match(demo, /patientInitialsFromName\(name\)/);
+  assert.match(demo, /nextPatientId\(patients\.length\)/);
+  assert.match(demo, /setPatients\(current => \[\.\.\.current, record\]\)/);
+  assert.match(demo, /setCurrentPatient\(record\)/);
+  assert.match(demo, /Avaliação iniciada/);
+  assert.match(demo, /Cadastro sociodemográfico concluído/);
+  assert.match(demo, /setScreen\('avaliacoes'\)/);
+  assert.match(demo, /onFinishRegistration=\{finishRegistration\}/);
+  assert.match(demo, /onNewPatient=\{openNewPatient\}/);
+  assert.match(demo, /onCancelRegistration=\{cancelRegistration\}/);
+  assert.match(demo, /selectedScreen: DemoScreen = screen === 'novo-paciente' \? 'pacientes' : screen/);
 });
 
 test('demo supports light and dark themes', () => {

@@ -42,7 +42,9 @@ test('profile returns to the destination it was opened from', () => {
   assert.equal(profileReturnScreen('avaliacoes'), 'avaliacoes');
   assert.equal(profileReturnScreen('historico'), 'historico');
   assert.equal(profileReturnScreen('perfil'), 'inicio');
+  assert.equal(profileReturnScreen('novo-paciente'), 'novo-paciente');
   assert.equal(demoNavigation.some(item => item.id === 'perfil'), false);
+  assert.equal(demoNavigation.some(item => item.id === 'novo-paciente'), false);
 });
 
 test('every tab has a visible accessible label and a Figma-matching outline glyph', () => {

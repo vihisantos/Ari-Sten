@@ -6,6 +6,7 @@
 export type DemoScreen =
   | 'inicio'
   | 'pacientes'
+  | 'novo-paciente'
   | 'avaliacoes'
   | 'historico'
   | 'configuracoes'
