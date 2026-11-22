@@ -43,7 +43,6 @@ test('name creates a local draft immediately and later answers update the same c
   assert.match(shell, /setCurrentPatient\(current => current\?\.id === id/);
   assert.match(shell, /setPatients\(current => current\.some\(patient => patient\.id === id\)/);
   assert.match(shell, /draftPatientId\.current = null;/);
-  assert.match(shell, /Paciente de demonstração/);
   assert.doesNotMatch(shell, /AsyncStorage|SecureStore|fetch\(|expo-sqlite/);
 });
 
@@ -52,6 +51,9 @@ test('ficha appears in registration and assessment without touching the read-onl
   assert.match(assessment, /name=\{patientName \?\? patientNameFromAnswers\(answers\)\}/);
   assert.match(assessment, /phase=\{registration \? 'cadastro' : 'avaliacao'\}/);
   assert.match(card, /Paciente de demonstração/);
+  assert.match(card, /EM ANDAMENTO/);
+  assert.match(card, /Rascunho local/);
+  assert.match(card, /Avaliação fisioterapêutica/);
   assert.match(card, /patientSummaryFromAnswers\(answers\)/);
   assert.match(card, /O nome e os dados do paciente aparecem aqui assim que forem preenchidos/);
   assert.doesNotMatch(card, /AsyncStorage|SecureStore|fetch\(|salvar no banco/);

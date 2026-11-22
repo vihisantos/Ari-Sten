@@ -28,12 +28,15 @@ export function PatientContextCard({ name, answers, phase }: PatientContextCardP
       </View>
       <View style={styles.identityText}>
         <Text style={styles.name}>{displayName}</Text>
-        <Text style={styles.subtitle}>Avaliação fisioterapêutica • rascunho local</Text>
+        <Text style={styles.subtitle}>Avaliação fisioterapêutica</Text>
       </View>
     </View>
     <View style={styles.chipRow}>
       <View style={styles.chipActive}>
         <Text style={styles.chipActiveText}>EM ANDAMENTO</Text>
+      </View>
+      <View style={styles.chip}>
+        <Text style={styles.chipText}>Rascunho local</Text>
       </View>
       <View style={styles.chip}>
         <Text style={styles.chipText}>{phase === 'cadastro' ? 'Cadastro em edição' : 'Dados desta sessão'}</Text>

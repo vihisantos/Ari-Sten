@@ -84,7 +84,6 @@ function makeStyles(
     topLogo: { width: 52, height: 52 },
     topName: { fontSize: 23, fontWeight: '800', color: colors.brand.white },
     topCaption: { fontSize: 11, letterSpacing: 1.2, color: '#D2ECED' },
-    topPatient: { fontSize: 12, fontWeight: '800', color: colors.brand.white, marginTop: 2 },
     topbarActions: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 10 },
     themeToggle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
       backgroundColor: 'rgba(255,255,255,0.16)' },
@@ -662,8 +661,6 @@ function DemoShell() {
           <View>
             <Text style={styles.topName}>Ari Sten</Text>
             <Text style={styles.topCaption}>AVALIAÇÃO FISIOTERAPÊUTICA</Text>
-            <Text style={styles.topPatient}>{currentPatient?.name ?? 'Paciente de demonstração'}</Text>
-            <Text style={styles.topCaption}>RASCUNHO LOCAL • EM ANDAMENTO</Text>
           </View>
           <View style={styles.topbarActions}>
             <TouchableOpacity
