@@ -138,7 +138,7 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
     <Text style={styles.heading}>Avaliações</Text>
     <Text style={styles.subtitle}>Navegação pelos 12 módulos. O módulo 1 permite testar alternativas fictícias com salvamento offline, sem inserir dados pessoais ou respostas clínicas reais.</Text>
     <View style={styles.card}>
-      <Text style={styles.chip}>DEMONSTRAÇÃO OFFLINE • PROIBIDO USAR DADOS REAIS</Text>
+      <Text style={styles.chip}>DEMONSTRAÇÃO OFFLINE • SEM DADOS REAIS</Text>
       <Text style={styles.cardHeading}>{current.title}</Text>
       <Text style={styles.body}>Módulo {currentIndex + 1} de {assessmentModules.length} • Páginas {current.pages} do formulário original</Text>
       <View style={styles.marker} accessibilityLabel={`Módulo ${currentIndex + 1} de ${assessmentModules.length}`}>
