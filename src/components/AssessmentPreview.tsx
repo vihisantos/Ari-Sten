@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { assessmentModules } from '../assessment/module-order';
 import { sociodemographicQuestions, sociodemographicSource } from '../assessment/sociodemographic';
@@ -6,11 +6,13 @@ import {
   firstCursor, jumpTo, moveCursor, type AssessmentModule,
 } from '../assessment/navigation';
 import { getThemeColors, type ColorScheme } from '../theme/colors';
+import { demoOptions, demoMultiSelect } from '../assessment/demo-options';
+import { clearDemoSession, loadDemoSnapshot, saveDemoAnswer, saveDemoCursor } from '../db/sociodemographic-demo';
 
 /**
- * Source-aware, read-only navigator. Questionnaire text is transcribed from
- * the user's document but not verified against original page images yet.
- * No answer inputs or persistence are accessible before security review.
+ * Source-aware navigator with non-identifying DEMO selections stored separately.
+ * Free text, dates, numeric answers and real patient data stay locked pending
+ * protection validation (#19). Source transcription still requires facsimile audit.
  */
 const previewProtocol: AssessmentModule[] = assessmentModules.map(module => ({
   id: module.id,
@@ -28,6 +30,29 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
   const theme = getThemeColors(scheme);
   const [cursor, setCursor] = useState(() => firstCursor(previewProtocol));
   const [indexVisible, setIndexVisible] = useState(false);
+  const [demoAnswers, setDemoAnswers] = useState<Record<string, string[]>>({});
+  const [demoReady, setDemoReady] = useState(false);
+  const [demoSaving, setDemoSaving] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void loadDemoSnapshot().then(snapshot => {
+      if (!active) return;
+      setDemoAnswers(snapshot.answers);
+      if (snapshot.currentItemId) {
+        setCursor(jumpTo(previewProtocol, 'sociodemografico', snapshot.currentItemId));
+      }
+      setDemoReady(true);
+    }).catch(() => {
+      if (active) {
+        setDemoError('Não foi possível carregar a demonstração local.');
+        setDemoReady(true);
+      }
+    });
+    return () => { active = false; };
+  }, []);
+
   const currentIndex = assessmentModules.findIndex(module => module.id === cursor.moduleId);
   const current = assessmentModules[currentIndex];
   const sourceQuestion = cursor.moduleId === 'sociodemografico'
@@ -55,18 +80,65 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
     number: { color: theme.textSecondary, fontWeight: '800', minWidth: 28 },
     indexTitle: { color: theme.text, fontWeight: '600', flex: 1 },
     questionTitle: { color: theme.text, fontSize: 19, lineHeight: 29, fontWeight: '700' },
+    option: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 16, minHeight: 52, justifyContent: 'center' },
+    optionChosen: { borderWidth: 2, borderColor: theme.primary, backgroundColor: theme.background },
+    optionText: { color: theme.text, fontSize: 16, fontWeight: '600' },
+    warning: { color: theme.error, fontSize: 14, lineHeight: 21 },
+
   });
 
-  function goToModule(id: string) {
-    setCursor(jumpTo(previewProtocol, id));
+  function navigate(cursorTarget: { moduleId: string; itemId: string }) {
+    setCursor(cursorTarget);
     setIndexVisible(false);
+    if (cursorTarget.moduleId === 'sociodemografico' && demoReady) {
+      void saveDemoCursor(cursorTarget.itemId).catch(() =>
+        setDemoError('Não foi possível salvar a posição da demonstração.'));
+    }
+  }
+
+  function goToModule(id: string) {
+    navigate(jumpTo(previewProtocol, id));
+  }
+
+  async function chooseDemo(value: string) {
+    if (!sourceQuestion || !demoReady || demoSaving) return;
+    const questionId = sourceQuestion.id;
+    const before = demoAnswers[questionId] ?? [];
+    const selected = demoMultiSelect.has(sourceQuestion.number)
+      ? (before.includes(value) ? before.filter(item => item !== value) : [...before, value])
+      : (before.includes(value) ? [] : [value]);
+    setDemoSaving(true);
+    setDemoError(null);
+    try {
+      await saveDemoAnswer(questionId, selected);
+      setDemoAnswers(previousAnswers => ({ ...previousAnswers, [questionId]: selected }));
+    } catch {
+      setDemoError('Falha ao salvar a opção de demonstração. Tente novamente.');
+    } finally {
+      setDemoSaving(false);
+    }
+  }
+
+  async function resetDemo() {
+    if (demoSaving) return;
+    setDemoSaving(true);
+    try {
+      await clearDemoSession();
+      setDemoAnswers({});
+      setDemoError(null);
+      setCursor(jumpTo(previewProtocol, 'sociodemografico'));
+    } catch {
+      setDemoError('Não foi possível limpar os dados de demonstração.');
+    } finally {
+      setDemoSaving(false);
+    }
   }
 
   return <View style={{ gap: 17 }}>
     <Text style={styles.heading}>Avaliações</Text>
-    <Text style={styles.subtitle}>Prévia de navegação dos 12 módulos. O primeiro já contém a transcrição das 27 questões, somente para conferência: sem preenchimento ou salvamento de respostas.</Text>
+    <Text style={styles.subtitle}>Navegação pelos 12 módulos. O módulo 1 permite testar alternativas fictícias com salvamento offline, sem inserir dados pessoais ou respostas clínicas reais.</Text>
     <View style={styles.card}>
-      <Text style={styles.chip}>REVISÃO DO FORMULÁRIO • SEM DADOS REAIS</Text>
+      <Text style={styles.chip}>DEMONSTRAÇÃO OFFLINE • SEM DADOS REAIS</Text>
       <Text style={styles.cardHeading}>{current.title}</Text>
       <Text style={styles.body}>Módulo {currentIndex + 1} de {assessmentModules.length} • Páginas {current.pages} do formulário original</Text>
       <View style={styles.marker} accessibilityLabel={`Módulo ${currentIndex + 1} de ${assessmentModules.length}`}>
@@ -75,14 +147,34 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
       {sourceQuestion ? <>
         <Text style={styles.chip}>{sourceQuestion.section.toUpperCase()} • QUESTÃO {sourceQuestion.number} DE {sociodemographicQuestions.length}</Text>
         <Text style={styles.questionTitle}>{sourceQuestion.sourceText}</Text>
-        <Text style={styles.body}>Transcrição da página impressa {sourceQuestion.page === 1 ? '43' : '44'} ({sourceQuestion.page} do PDF). A grafia e as alternativas precisam ser conferidas com a imagem original. Fonte: {sociodemographicSource.title}.</Text>
+        <Text style={styles.body}>Página impressa {sourceQuestion.page === 1 ? '43' : '44'}. Fonte: {sociodemographicSource.title}. Transcrição pendente de revisão visual.</Text>
+        {demoOptions[sourceQuestion.number] ? <View style={{ gap: 9 }}>
+          {(demoOptions[sourceQuestion.number] ?? []).map(option => {
+            const chosen = (demoAnswers[sourceQuestion.id] ?? []).includes(option);
+            return <TouchableOpacity
+              key={option} accessibilityRole="button" accessibilityState={{ selected: chosen, disabled: !demoReady || demoSaving }}
+              disabled={!demoReady || demoSaving} style={[styles.option, chosen && styles.optionChosen]}
+              onPress={() => { void chooseDemo(option); }}>
+              <Text style={styles.optionText}>{chosen ? '● ' : '○ '}{option}</Text>
+            </TouchableOpacity>;
+          })}
+          <Text style={styles.body}>{demoSaving ? 'Salvando exemplo…' : 'Alternativas fictícias salvas apenas no banco de demonstração deste aparelho.'}</Text>
+          {[5, 8, 10, 12, 18, 19, 24, 25].includes(sourceQuestion.number) &&
+            <Text style={styles.body}>Campos adicionais (“outro”, “quantos” ou “qual”) aguardam proteção dos dados clínicos.</Text>}
+        </View> : <Text style={styles.body}>Campos de texto, data, números e moeda bloqueados até a proteção de dados ser validada. Não insira informações de pacientes.</Text>}
+        {demoError ? <Text accessibilityRole="alert" style={styles.warning}>{demoError}</Text> : null}
       </> : <Text style={styles.body}>Módulo ainda sem questões transcritas nesta interface. A estrutura do formulário segue em preparação.</Text>}
-      <Text style={styles.body}>Somente leitura. Não existem campos de resposta, salvamento de dados clínicos ou cálculo de escores nesta tela.</Text>
+      <Text style={styles.warning}>Somente demonstração com opções predefinidas. A versão atual não salva respostas clínicas reais e não calcula escores.</Text>
+      {current.id === 'sociodemografico' && <TouchableOpacity accessibilityRole="button"
+        disabled={demoSaving} onPress={() => { void resetDemo(); }}
+        style={[styles.button, styles.outline]}>
+        <Text style={styles.outlineText}>Limpar dados de demonstração</Text>
+      </TouchableOpacity>}
     </View>
     <View style={styles.actionRow}>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !previous }}
         disabled={!previous} style={[styles.button, styles.outline, !previous && styles.disabled]}
-        onPress={() => { if (previous) setCursor(previous); }}>
+        onPress={() => { if (previous) navigate(previous); }}>
         <Text style={styles.outlineText}>Anterior</Text>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: indexVisible }}
@@ -91,7 +183,7 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !next }}
         disabled={!next} style={[styles.button, !next && styles.disabled]}
-        onPress={() => { if (next) setCursor(next); }}>
+        onPress={() => { if (next) navigate(next); }}>
         <Text style={styles.buttonText}>Próxima</Text>
       </TouchableOpacity>
     </View>
@@ -107,7 +199,7 @@ export function AssessmentPreview({ scheme }: { scheme: ColorScheme }) {
       </TouchableOpacity>)}
       {current.id === 'sociodemografico' && sociodemographicQuestions.map(question => <TouchableOpacity
         key={question.id} accessibilityRole="button" accessibilityState={{ selected: cursor.itemId === question.id }}
-        onPress={() => { setCursor(jumpTo(previewProtocol, 'sociodemografico', question.id)); setIndexVisible(false); }}
+        onPress={() => { navigate(jumpTo(previewProtocol, 'sociodemografico', question.id)); }}
         style={[styles.indexItem, cursor.itemId === question.id && styles.selected]}>
         <Text style={styles.number}>{String(question.number).padStart(2, '0')}</Text>
         <Text style={styles.indexTitle}>{question.section} — {question.sourceText.replace(/☐/g, '').slice(0, 90)}</Text>

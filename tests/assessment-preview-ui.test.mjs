@@ -20,11 +20,14 @@ test('preview delegates navigation to existing validated engine', () => {
   for (const label of ['Anterior', 'Próxima', 'Índice', 'Fechar índice']) assert.ok(ui.includes(label));
 });
 
-test('12 modules with read-only transcribed questions and no clinical writes', () => {
+test('12 modules with isolated demo options but no clinical writes', () => {
   assert.equal((modules.match(/\{ id: '/g) ?? []).length, 12);
   assert.match(ui, /kind: 'instruction'/);
   assert.match(ui, /SEM DADOS REAIS/);
-  assert.match(ui, /sem preenchimento ou salvamento de respostas/);
+  assert.match(ui, /Somente demonstração com opções predefinidas/);
+  assert.match(ui, /saveDemoAnswer/);
+  assert.match(ui, /saveDemoCursor/);
+  assert.match(ui, /não salva respostas clínicas reais/);
   assert.doesNotMatch(ui, /createAssessmentSession|saveAssessmentAnswer|createPatient|TextInput|supabase|fetch\(/);
   assert.match(ui, /accessibilityRole="button"/);
   assert.match(ui, /accessibilityState=\{\{ disabled: !next \}\}/);
