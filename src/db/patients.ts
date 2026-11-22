@@ -1,3 +1,4 @@
+import { requireClinicalStorageReady } from '../security/clinical-storage-gate';
 import * as SQLite from 'expo-sqlite';
 
 /**
@@ -160,6 +161,7 @@ export async function findPatient(db: SQLite.SQLiteDatabase, id: string): Promis
 }
 
 export async function createPatient(db: SQLite.SQLiteDatabase, input: PatientInput): Promise<Patient> {
+  requireClinicalStorageReady();
   const normalized = normalizeInput(input);
   // Generate a stable random identifier using SQLite, without a network service.
   const idRow = await db.getFirstAsync<{ id: string }>(
@@ -179,6 +181,7 @@ export async function createPatient(db: SQLite.SQLiteDatabase, input: PatientInp
 export async function updatePatient(
   db: SQLite.SQLiteDatabase, id: string, input: PatientInput,
 ): Promise<Patient | null> {
+  requireClinicalStorageReady();
   const normalized = normalizeInput(input);
   const result = await db.runAsync(
     'UPDATE patients SET full_name = ?, birth_date = ?, updated_at = ? WHERE id = ?',
@@ -189,6 +192,7 @@ export async function updatePatient(
 }
 
 export async function deletePatient(db: SQLite.SQLiteDatabase, id: string): Promise<boolean> {
+  requireClinicalStorageReady();
   const result = await db.runAsync('DELETE FROM patients WHERE id = ?', id);
   return result.changes > 0;
 }

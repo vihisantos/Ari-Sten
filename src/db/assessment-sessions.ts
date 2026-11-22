@@ -1,3 +1,4 @@
+import { requireClinicalStorageReady } from '../security/clinical-storage-gate';
 import type * as SQLite from 'expo-sqlite';
 import {
   jumpTo, resolveStatus, type AnswerStatus, type AssessmentCursor,
@@ -79,6 +80,7 @@ function requireItem(
 export async function createAssessmentSession(
   db: SQLite.SQLiteDatabase, patientId: string, protocolVersion: string,
 ): Promise<AssessmentSession> {
+  requireClinicalStorageReady();
   if (!patientId.trim() || !protocolVersion.trim()) throw new Error('Paciente e versão obrigatórios.');
   const idRow = await db.getFirstAsync<{ id: string }>('SELECT lower(hex(randomblob(16))) AS id');
   if (!idRow?.id) throw new Error('Falha ao gerar ID local.');
@@ -126,6 +128,7 @@ export async function saveAssessmentCursor(
   db: SQLite.SQLiteDatabase, assessmentId: string, cursor: AssessmentCursor,
   modules: readonly AssessmentModule[],
 ): Promise<void> {
+  requireClinicalStorageReady();
   requireItem(modules, cursor);
   const result = await db.runAsync(
     'UPDATE assessments SET current_module_id = ?, current_item_id = ?, updated_at = ? WHERE id = ?',
@@ -143,6 +146,7 @@ export async function saveAssessmentAnswer(
   modules: readonly AssessmentModule[], status: Exclude<AnswerStatus, 'pending'>,
   value: unknown = null,
 ): Promise<void> {
+  requireClinicalStorageReady();
   const item = requireItem(modules, cursor);
   if (item.kind === 'instruction') throw new Error('Instruções não aceitam respostas.');
   resolveStatus(item, status);
@@ -176,6 +180,7 @@ export async function clearAssessmentAnswer(
   db: SQLite.SQLiteDatabase, assessmentId: string, cursor: AssessmentCursor,
   modules: readonly AssessmentModule[],
 ): Promise<void> {
+  requireClinicalStorageReady();
   requireItem(modules, cursor);
   await db.withTransactionAsync(async () => {
     const session = await loadAssessmentSession(db, assessmentId);
