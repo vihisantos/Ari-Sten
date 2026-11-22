@@ -12,12 +12,7 @@
         "foregroundImage": "./assets/branding/ari-sten-mark-original.png",
         "backgroundColor": "#003A4A"
       },
-      "allowBackup": false,
-      "splash": {
-        "image": "./assets/branding/ari-sten-mark-original.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#003A4A"
-      }
+      "allowBackup": false
     },
     "plugins": [
       [
@@ -25,19 +20,21 @@
         {
           "useSQLCipher": true
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/branding/ari-sten-mark-original.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#003A4A",
+          "dark": {
+            "image": "./assets/branding/ari-sten-mark-original.png",
+            "backgroundColor": "#003A4A"
+          }
+        }
       ]
     ],
-    "splash": {
-      "image": "./assets/branding/ari-sten-mark-original.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#003A4A"
-    },
-    "ios": {
-      "splash": {
-        "image": "./assets/branding/ari-sten-mark-original.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#003A4A"
-      }
-    }
+    "ios": {}
   }
 }
