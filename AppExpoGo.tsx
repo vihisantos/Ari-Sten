@@ -39,7 +39,7 @@ export default function AppExpoGo() {
         <View style={styles.card}>
           <Text style={styles.title}>Demonstração segura</Text>
           <Text style={styles.body}>Formulário e silhuetas para explorar com dados fictícios.</Text>
-          <Text style={styles.warning}>Sem cadastro clínico, dados pessoais, escores ou backup clínico.</Text>
+          <Text style={styles.warning}>Não use dados reais de pacientes. Sem cadastro clínico, dados pessoais, escores ou backup clínico.</Text>
         </View>
       </>}
       <TouchableOpacity accessibilityRole="button"
