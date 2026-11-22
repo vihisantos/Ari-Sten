@@ -13,7 +13,7 @@ test('all four SQLite tables have stable headers and reversible UTF-8 CSV', () =
   const rows = [['abc', name, null, '', '2026-11-22T00:00:00.000Z']];
   const csv = serializeBackupCsv('patients', rows);
   assert.match(csv, /\r\n/);
-  assert.ok(!csv.includes('"=SUM('), 'spreadsheet formula cannot begin a decoded CSV field');
+  assert.ok(csv.includes('"\'Áurea, O\'Neil'), 'exported cells must start with a protective apostrophe');
   assert.deepEqual(parseBackupCsv('patients', csv), rows);
   for (const table of Object.keys(BACKUP_TABLES)) {
     const headerOnly = serializeBackupCsv(table, []);
