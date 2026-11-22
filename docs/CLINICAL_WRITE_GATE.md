@@ -1,22 +1,9 @@
-# Bloqueio preventivo de escrita clínica — etapa da Issue #19
+# Desenvolvimento com dados fictícios — Issue #19
 
-## Estado
+A pedido do responsável pelo projeto, o bloqueio rígido da camada de repositório foi retirado para facilitar os testes locais com **dados inteiramente fictícios**. O antigo `clinical-storage-gate.ts` foi removido; criação, edição e exclusão de dados nos repositórios SQLite podem ser exercitadas em ambiente de desenvolvimento.
 
-O aplicativo ainda **não** possui banco SQLite criptografado, autenticação local, exportação de backup protegida ou restauração validada. O uso de pacientes reais é proibido até esses mecanismos serem implantados, revisados e testados.
+**Isso não torna o aplicativo seguro para dados reais.** O SQLite padrão continua sem chave no método `getDatabase()`. A interface clínica continua claramente sinalizada como protótipo e o uso de qualquer informação identificável de pacientes é proibido até a verificação de segurança e privacidade.
 
-Além dos botões de cadastro já desabilitados na interface, `src/security/clinical-storage-gate.ts` bloqueia, por padrão e sem override de desenvolvimento, os acessos de escrita clínica dos repositórios `src/db/patients.ts` e `src/db/assessment-sessions.ts`.
+Os formulários atuais permanecem em modo de revisão, sem entrada de dados clínicos reais. As etapas obrigatórias antes de entrega ao professor são: SQLCipher de fato inicializado com chave no mesmo handle, chave protegida pelo Android/iOS, autenticação/bloqueio do app, backup criptografado com restauração em outro aparelho, testes de segurança e adequação à LGPD.
 
-Operações bloqueadas: criação, edição e exclusão de paciente; criação de sessão, atualização de cursor, salvamento e limpeza de respostas. O bloqueio é aplicado antes de qualquer operação de banco dentro dessas funções. A migração de esquema, as funções de leitura e o perfil **não clínico** do professor continuam disponíveis.
-
-As funções de escrita são mantidas no código para futura revisão, não para uso com dados reais. Os testes sintéticos de persistência continuam operando diretamente sobre SQLite em memória, sem desbloquear o aplicativo ou testar gravação de dados de pacientes no dispositivo.
-
-## Próximas proteções obrigatórias
-
-1. Habilitar e configurar SQLCipher em uma build nativa compatível; testar efetivamente a criptografia em repouso no aparelho.
-2. Gerar/proteger chaves com mecanismo seguro do sistema operacional e estratégia de recuperação; evitar salvar chave no código, logs ou `AsyncStorage`.
-3. Bloqueio por autenticação local, timeout e proteção do app quando muda para segundo plano.
-4. Exportação/restauração criptografada com senha independente do dispositivo, integridade autenticada e testes de desastre.
-5. Revisão de permissões, backups automáticos do SO, capturas de tela, retenção, exclusão e política de privacidade segundo LGPD.
-6. Só remover o bloqueio de escrita após revisão independente de todas as camadas e teste no dispositivo físico.
-
-**Este guard é prevenção contra ativação acidental, não uma solução de criptografia ou segurança completa.**
+O suporte nativo em `app.json` não substitui o fluxo de chave nem garante criptografia em repouso.

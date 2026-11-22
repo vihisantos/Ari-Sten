@@ -7,15 +7,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { getDatabase, listPatients, type Patient } from '../db/patients';
+import { createPatient, getDatabase, listPatients, type Patient } from '../db/patients';
 import { getThemeColors, type ColorScheme } from '../theme/colors';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 /**
- * Read-only patient screen. Writing personally identifiable patient data remains
- * intentionally unavailable until encryption, local access control and backup
- * restore have passed review. Existing data can be inspected for migration QA.
+ * Development-only synthetic patient list. Real identifiers must never be
+ * entered until encryption, authentication and restore are validated.
  */
 export function PatientsScreen({ scheme }: { scheme: ColorScheme }) {
   const theme = getThemeColors(scheme);
@@ -24,6 +23,24 @@ export function PatientsScreen({ scheme }: { scheme: ColorScheme }) {
   const [state, setState] = useState<LoadState>('loading');
   const [message, setMessage] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [creatingDemo, setCreatingDemo] = useState(false);
+
+  async function addFictitiousPatient() {
+    if (creatingDemo || state !== 'ready') return;
+    setCreatingDemo(true);
+    setMessage(null);
+    try {
+      const db = await getDatabase();
+      await createPatient(db, { fullName: `Paciente fictício ${Date.now()}` });
+      const data = await listPatients(db);
+      setPatients(data);
+      setMessage('Paciente de demonstração criado apenas para testes locais.');
+    } catch {
+      setMessage('Não foi possível criar o paciente de demonstração.');
+    } finally {
+      setCreatingDemo(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -64,23 +81,24 @@ export function PatientsScreen({ scheme }: { scheme: ColorScheme }) {
     meta: { color: theme.textSecondary, fontSize: 14 },
     button: { backgroundColor: theme.primary, minHeight: 48, paddingHorizontal: 16, alignSelf: 'flex-start', borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     buttonText: { color: theme.primaryText, fontWeight: '700' },
-    disabledButton: { backgroundColor: theme.border, paddingHorizontal: 18, minHeight: 48, borderRadius: 10, alignSelf: 'flex-start', justifyContent: 'center', opacity: 0.75 },
-    disabledText: { color: theme.textSecondary, fontWeight: '700' },
   });
 
   return <>
     <Text style={styles.title}>Pacientes</Text>
     <Text style={styles.subtitle}>Consulta de registros armazenados somente neste dispositivo.</Text>
     <View style={styles.warning}>
-      <Text style={styles.warningTitle}>Cadastro temporariamente bloqueado</Text>
+      <Text style={styles.warningTitle}>Modo de demonstração</Text>
       <Text style={styles.warningBody}>
-        Esta versão não protege o banco com criptografia nem possui bloqueio de acesso e backup restaurável.
-        Não registre dados reais de pacientes. O cadastro será liberado apenas após a validação de segurança.
+        Esta versão ainda não protege o banco com criptografia nem possui bloqueio de acesso e backup restaurável.
+        Não registre dados reais de pacientes. Você pode criar registros fictícios para testar o aplicativo.
       </Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: true }}
-        disabled style={styles.disabledButton}>
-        <Text style={styles.disabledText}>Cadastrar paciente (em breve)</Text>
+      <TouchableOpacity accessibilityRole="button"
+        accessibilityState={{ disabled: creatingDemo || state !== 'ready' }}
+        disabled={creatingDemo || state !== 'ready'} style={[styles.button, (creatingDemo || state !== 'ready') && { opacity: 0.5 }]}
+        onPress={() => { void addFictitiousPatient(); }}>
+        <Text style={styles.buttonText}>{creatingDemo ? 'Criando exemplo…' : 'Adicionar paciente fictício'}</Text>
       </TouchableOpacity>
+      {message && state === 'ready' ? <Text accessibilityRole="alert" style={styles.warningBody}>{message}</Text> : null}
     </View>
     <TextInput
       accessibilityLabel="Pesquisar pacientes por nome"
@@ -105,7 +123,7 @@ export function PatientsScreen({ scheme }: { scheme: ColorScheme }) {
     {state === 'ready' && matches.length === 0 ? <View style={styles.card}>
       <Text style={styles.warningTitle}>{search.trim() ? 'Nenhum resultado' : 'Nenhum paciente cadastrado'}</Text>
       <Text style={styles.warningBody}>
-        {search.trim() ? 'Tente pesquisar por outro nome.' : 'Os registros aparecerão aqui quando o cadastro seguro for habilitado.'}
+        {search.trim() ? 'Tente pesquisar por outro nome.' : 'Adicione um paciente fictício para conferir o funcionamento da lista.'}
       </Text>
     </View> : null}
     {state === 'ready' ? matches.map(patient => <View key={patient.id} style={styles.card}>

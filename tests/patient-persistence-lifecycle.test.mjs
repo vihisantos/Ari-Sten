@@ -66,11 +66,11 @@ test('bound SQL statements cannot inject through patient input or lookup', () =>
   }
 });
 
-test('no unsafe real-patient write UI is exposed before privacy safeguards', () => {
+test('clinical UI offers synthetic demo creation and warns against real information', () => {
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   const screen = readFileSync(new URL('../src/components/PatientsScreen.tsx', import.meta.url), 'utf8');
   assert.match(app, /<PatientsScreen scheme=\{scheme\}/);
-  assert.match(screen, /Cadastro temporariamente bloqueado/);
+  assert.match(screen, /Modo de demonstração/);
   assert.match(screen, /Não registre dados reais de pacientes/);
-  assert.match(screen, /disabled style=\{styles\.disabledButton\}/);
+  assert.match(screen, /Adicionar paciente fictício/);
 });
