@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 const model = readFileSync(new URL('../src/assessment/demo-options.ts', import.meta.url), 'utf8');
