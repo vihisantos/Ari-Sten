@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Ari Sten",
+    "slug": "ari-sten",
+    "scheme": "aristen",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.vhilabs.aristen",
+      "adaptiveIcon": {
+        "backgroundColor": "#003A4A"
+      }
+    },
+    "plugins": []
+  }
+}
