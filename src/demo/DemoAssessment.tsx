@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Modal,
@@ -41,7 +41,14 @@ import {
   type DemoSection,
 } from './assessment-flow';
 import type { DemoAnswerValue, DemoAnswers } from './data';
-import type { DemoDrawings, StrokeUpdate } from './assessment-progress';
+import {
+  clampCursorToLayouts,
+  clampCursorToModules,
+  reconcileCursorAfterLayoutChange,
+  sameCursor,
+  type DemoDrawings,
+  type StrokeUpdate,
+} from './assessment-progress';
 import { moduleIconFor } from './module-picker';
 import {
   ageFromBirthDate,
@@ -54,7 +61,7 @@ import { sociodemographicPresentation } from './question-presentation';
 const developmentModules = new Set(['preensao-palmar', 'tug', 'gds', 'lawton', 'katz']);
 const fictionalHelper = 'Resposta fictícia. Nada é salvo; não informe dados reais.';
 
-function buildSections(moduleId: string): DemoSection[] {
+export function buildSections(moduleId: string): DemoSection[] {
   if (moduleId === 'sociodemografico') {
     // Demo presentation is explicit: clean labels, birth date before age and
     // conditional fields. The clinical transcription catalog stays untouched.
@@ -298,20 +305,45 @@ export function DemoAssessment({
   const moduleCount = registration ? 1 : assessmentModules.length;
   const [indexOpen, setIndexOpen] = useState(false);
   const [formError, setFormError] = useState('');
-  const { moduleIndex, sectionIndex, pageIndex } = cursor;
+  const visibleFieldIds = useRef<readonly string[]>([]);
+  const lastBudget = useRef(budget);
+  const moduleSafeCursor = clampCursorToModules(cursor, moduleCount);
+  const { moduleIndex } = moduleSafeCursor;
   const currentModule = registration
     ? { ...assessmentModules[0], title: 'Novo paciente' }
-    : assessmentModules[moduleIndex];
+    : assessmentModules[moduleIndex] ?? assessmentModules[0];
   const sections = useMemo(() => buildSections(currentModule.id), [currentModule.id]);
   const layouts = useMemo(() => buildLayout(sections, budget), [sections, budget]);
+  const safeCursor = clampCursorToLayouts(moduleSafeCursor, layouts);
+  const { sectionIndex, pageIndex } = safeCursor;
   const section = layouts[sectionIndex];
-  const page = section.pages[pageIndex];
+  const pages = section?.pages ?? [];
+  const page = pages[pageIndex];
   const isDevelopment = developmentModules.has(currentModule.id);
-  const progress = progressFor(cursor, layouts, moduleCount);
+  const progress = progressFor(safeCursor, layouts, moduleCount);
   const atStart = registration
-    ? isFirstCursor(cursor)
-    : cursor.moduleIndex === startModuleIndex && cursor.sectionIndex === 0 && cursor.pageIndex === 0;
-  const atEnd = isLastCursor(cursor, layouts, moduleCount);
+    ? isFirstCursor(safeCursor)
+    : safeCursor.moduleIndex === startModuleIndex
+      && safeCursor.sectionIndex === 0 && safeCursor.pageIndex === 0;
+  const atEnd = isLastCursor(safeCursor, layouts, moduleCount);
+
+  // Uma rotação muda a paginação (3 -> 5 campos). Revalida o cursor antes de
+  // renderizar e tenta manter o mesmo campo visível em vez de só o número do quadro.
+  useEffect(() => {
+    const safe = clampCursorToModules(clampCursorToLayouts(cursor, layouts), moduleCount);
+    if (!sameCursor(safe, cursor)) {
+      onCursorChange(safe);
+      return;
+    }
+    if (lastBudget.current === budget) return;
+    lastBudget.current = budget;
+    const reconciled = reconcileCursorAfterLayoutChange(cursor, layouts, visibleFieldIds.current);
+    if (!sameCursor(reconciled, cursor)) onCursorChange(reconciled);
+  }, [budget, cursor, layouts, moduleCount, onCursorChange]);
+
+  useEffect(() => {
+    visibleFieldIds.current = page?.fields.map(field => field.id) ?? [];
+  }, [page]);
 
   function updateAnswer(id: string, value: DemoAnswerValue) {
     setFormError('');
@@ -340,15 +372,15 @@ export function DemoAssessment({
       onComplete?.();
       return;
     }
-    onCursorChange(current => nextCursor(current, layouts, moduleCount));
+    onCursorChange(nextCursor(safeCursor, layouts, moduleCount));
   }
 
   function goBack() {
-    onCursorChange(current => previousCursor(current, layouts));
+    onCursorChange(previousCursor(safeCursor, layouts));
   }
 
   function selectSection(index: number) {
-    onCursorChange(current => cursorForSection(current, index));
+    onCursorChange(cursorForSection(safeCursor, index));
   }
 
   function goTo(module: number, targetSection: number) {
@@ -485,7 +517,7 @@ export function DemoAssessment({
         <View style={[styles.progressFill, { width: `${progress}%` }]} />
       </View>
       <View style={styles.headerRow}>
-        <Text style={styles.caption}>Seção {sectionIndex + 1} de {sections.length} • Quadro {pageIndex + 1} de {section.pages.length}</Text>
+        <Text style={styles.caption}>Seção {sectionIndex + 1} de {sections.length} • Quadro {pageIndex + 1} de {pages.length}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: indexOpen }}
           onPress={() => setIndexOpen(true)} style={styles.indexButton}>
           <Text style={styles.indexButtonText}>Seções</Text>
@@ -502,25 +534,27 @@ export function DemoAssessment({
           <Text style={[styles.sectionChipText, index === sectionIndex && styles.sectionChipTextActive]}>{item.title}</Text>
         </TouchableOpacity>)}
       </ScrollView>
-      {section.pages.length > 1 && <View style={styles.pageStrip}>
-        {section.pages.map((item, index) => <TouchableOpacity
+      {pages.length > 1 && <View style={styles.pageStrip}>
+        {pages.map((item, index) => <TouchableOpacity
           key={item.id}
           accessibilityRole="button"
-          accessibilityLabel={`Quadro ${index + 1} de ${section.pages.length}`}
+          accessibilityLabel={`Quadro ${index + 1} de ${pages.length}`}
           accessibilityState={{ selected: index === pageIndex }}
-          onPress={() => onCursorChange(current => ({ ...current, pageIndex: index }))}
+          onPress={() => onCursorChange({ ...safeCursor, pageIndex: index })}
           style={[styles.pageDot, index === pageIndex && styles.pageDotActive]}
         />)}
       </View>}
     </View>
 
     <View style={styles.sectionCard}>
-      <Text style={styles.sectionHeading}>{section.title}</Text>
-      {section.caption ? <Text style={styles.sectionCaption}>{section.caption}</Text> : null}
-      {section.development || isDevelopment ? <Text style={styles.development}>
+      <Text style={styles.sectionHeading}>{section?.title ?? 'Seção indisponível'}</Text>
+      {section?.caption ? <Text style={styles.sectionCaption}>{section.caption}</Text> : null}
+      {section?.development || isDevelopment ? <Text style={styles.development}>
         Módulo em desenvolvimento: o conteúdo original ainda não foi transcrito nesta interface. Nenhuma resposta é solicitada.
       </Text> : null}
-      {page.fields.map(field => <View key={field.id} style={styles.field}>{renderField(field)}</View>)}
+      {page
+        ? pages[pageIndex].fields.map(field => <View key={field.id} style={styles.field}>{renderField(field)}</View>)
+        : <Text style={styles.development}>Nenhum quadro disponível nesta seção. Use o índice para escolher outra.</Text>}
     </View>
 
     {formError ? <Text style={styles.formError} accessibilityRole="alert">{formError}</Text> : null}

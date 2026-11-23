@@ -34,8 +34,8 @@ test('choosing a module starts there and keeps the original sequence to the end'
   assert.match(shell, /demoModuleChoices\[index\]/);
   assert.match(shell, /onChooseModule=\{chooseModule\}/);
   assert.match(assessment, /startModuleIndex = 0/);
-  assert.match(assessment, /nextCursor\(current, layouts, moduleCount\)/);
-  assert.match(assessment, /isLastCursor\(cursor, layouts, moduleCount\)/);
+  assert.match(assessment, /nextCursor\(safeCursor, layouts, moduleCount\)/);
+  assert.match(assessment, /isLastCursor\(safeCursor, layouts, moduleCount\)/);
   assert.match(assessment, /onComplete\?\.\(\)/);
 });
 

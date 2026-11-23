@@ -77,9 +77,9 @@ test('long sections are split into adaptive frames rendered one frame at a time'
   assert.match(assessment, /useWindowDimensions/);
   assert.match(assessment, /width >= 800 \? 5 : 3/);
   assert.match(assessment, /buildLayout\(sections, budget\)/);
-  assert.match(assessment, /section\.pages\.map/);
-  assert.match(assessment, /page\.fields\.map/);
-  assert.match(assessment, /Quadro \{pageIndex \+ 1\} de \{section\.pages\.length\}/);
+  assert.match(assessment, /pages\.map/);
+  assert.match(assessment, /pages\[pageIndex\]\.fields\.map/);
+  assert.match(assessment, /Quadro \{pageIndex \+ 1\} de \{pages\.length\}/);
   assert.match(flow, /export function paginateFields\(/);
   assert.match(flow, /export function fieldWeight\(/);
 });
@@ -92,9 +92,9 @@ test('footer navigation delegates Voltar and Continuar to tested transitions', (
   assert.match(assessment, /atEnd \? 'Ver termos' : 'Continuar'/);
   assert.match(assessment, /function goNext\(\)/);
   assert.match(assessment, /function goBack\(\)/);
-  assert.match(assessment, /nextCursor\(current, layouts, moduleCount\)/);
-  assert.match(assessment, /previousCursor\(current, layouts\)/);
-  assert.match(assessment, /cursorForSection\(current, index\)/);
+  assert.match(assessment, /nextCursor\(safeCursor, layouts, moduleCount\)/);
+  assert.match(assessment, /previousCursor\(safeCursor, layouts\)/);
+  assert.match(assessment, /cursorForSection\(safeCursor, index\)/);
   assert.match(assessment, /cursorForModuleSection\(module, targetSection\)/);
   assert.match(flow, /export function nextCursor\(/);
   assert.match(flow, /export function previousCursor\(/);
@@ -173,7 +173,7 @@ test('new patient registration reuses the sociodemographic frame flow', () => {
 test('cards have comfortable breathing room on small screens', () => {
   // The scroll gap only separates the banner from the animated content.
   assert.match(shell, /gap: wide \? 28 : 24/);
-  assert.match(shell, /<Animated\.View style=\{\{ opacity: fade, gap: wide \? 22 : 18 \}\}>/);
+  assert.match(shell, /<Animated\.View style=\{\{ opacity: fade, gap: wide \? 22 : 18 \}\} onLayout=\{handleContentLayout\}>/);
   assert.match(shell, /paddingBottom: wide \? 48 : 140/);
   assert.match(shell, /patientDetails: \{ flex: 1, gap: 9 \}/);
   assert.match(shell, /padding: wide \? 23 : 19, gap: 14/);
