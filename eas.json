@@ -13,6 +13,16 @@
         "buildType": "apk"
       }
     },
+    "native-qa": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_ARI_DEMO": "0",
+        "ARI_NATIVE_QA": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "production": {
       "env": {
         "EXPO_PUBLIC_ARI_DEMO": "0"
