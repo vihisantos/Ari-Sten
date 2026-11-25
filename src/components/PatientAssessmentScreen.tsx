@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDatabase, type Patient } from '../db/patients';
 import { createAssessmentSession, listAssessmentSessions, saveAssessmentAnswer, clearAssessmentAnswer, saveAssessmentCursor, type AssessmentSession } from '../db/assessment-sessions';
 import { loadPatientAssessmentSnapshot } from '../db/assessment-snapshot';
 import { sociodemographicQuestions } from '../assessment/sociodemographic';
 import { demoOptions, demoMultiSelect } from '../assessment/demo-options';
+import { socioFields, emptySocioAnswer, normalizeSocioAnswer, encodeSocioAnswer, decodeSocioAnswer, type SocioAnswer } from '../assessment/socio-qa-fields';
 import { firstCursor, jumpTo, moveCursor, type AssessmentModule, type AssessmentCursor } from '../assessment/navigation';
 import { getThemeColors, type ColorScheme } from '../theme/colors';
 
@@ -15,20 +16,22 @@ const protocol: AssessmentModule[] = [{ id: MODULE, title: 'Questionário sociod
 
 function validSelections(questionId: string, value: unknown): value is string[] {
   const q = sociodemographicQuestions.find(item => item.id === questionId);
-  if (!q || !Array.isArray(value) || value.length === 0) return false;
+  if (!q || !Array.isArray(value)) return false;
+  if (value.length === 0) return true;
   const options = demoOptions[q.number];
   return Boolean(options) && value.every(v => typeof v === 'string' && options.includes(v)) &&
     new Set(value).size === value.length && (demoMultiSelect.has(q.number) || value.length === 1);
 }
 
 /** First patient-bound QA instrument. Other instruments remain previews.
- * Only source-listed fixed alternatives; no clinical scoring or real patients. */
+ * Source-listed fields only; no clinical scoring or real patients. */
 export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: Patient; scheme: ColorScheme; onBack: () => void }) {
   const theme = getThemeColors(scheme);
   const [sessions, setSessions] = useState<AssessmentSession[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [cursor, setCursor] = useState(() => firstCursor(protocol));
-  const [answers, setAnswers] = useState<Record<string, string[]>>({});
+  const [answers, setAnswers] = useState<Record<string, SocioAnswer>>({});
+  const [draftFields, setDraftFields] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(true);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -78,15 +81,17 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
     const position = snapshot.session.cursor
       ? jumpTo(protocol, snapshot.session.cursor.moduleId, snapshot.session.cursor.itemId)
       : firstCursor(protocol);
-    const stored: Record<string, string[]> = {};
+    const stored: Record<string, SocioAnswer> = {};
     for (const answer of snapshot.answers) {
-      if (answer.moduleId !== MODULE || answer.status !== 'answered' || !validSelections(answer.itemId, answer.value)) {
-        throw new Error('Resposta incompatível.');
-      }
-      stored[answer.itemId] = answer.value;
+      const q = sociodemographicQuestions.find(item => item.id === answer.itemId);
+      if (!q || answer.moduleId !== MODULE || answer.status !== 'answered') throw new Error('Resposta incompatível.');
+      const decoded = decodeSocioAnswer(q.number, answer.value);
+      if (!validSelections(q.id, decoded.selections)) throw new Error('Resposta incompatível.');
+      stored[answer.itemId] = decoded;
     }
     await getCurrent();
     setAnswers(stored);
+    setDraftFields(stored[position.itemId]?.fields ?? {});
     setCursor(position);
     setSessionId(id);
   }
@@ -105,25 +110,36 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
     void run(async db => {
       await saveAssessmentCursor(db, sessionId, target, protocol);
       await getCurrent();
+      setDraftFields(answers[target.itemId]?.fields ?? {});
       setCursor(target);
     });
   }
-  function choose(value: string) {
+  const saved = question ? answers[question.id] ?? emptySocioAnswer() : emptySocioAnswer();
+  const dirty = question ? socioFields(question.number, saved.selections).some(field =>
+    (draftFields[field.id] ?? '') !== (saved.fields[field.id] ?? '')) : false;
+
+  function persist(selection: string[], fields: Record<string, string>) {
     if (!question || !sessionId) return;
-    const before = answers[question.id] ?? [];
-    const selection = demoMultiSelect.has(question.number)
-      ? before.includes(value) ? before.filter(v => v !== value) : [...before, value]
-      : before.includes(value) ? [] : [value];
     void run(async db => {
-      if (selection.length) {
-        if (!validSelections(question.id, selection)) throw new Error('Opção inválida.');
-        await saveAssessmentAnswer(db, sessionId, cursor, protocol, 'answered', selection);
+      if (!validSelections(question.id, selection)) throw new Error('Opção inválida.');
+      const answer = normalizeSocioAnswer(question.number, selection, fields);
+      if (answer.selections.length || Object.keys(answer.fields).length) {
+        await saveAssessmentAnswer(db, sessionId, cursor, protocol, 'answered', encodeSocioAnswer(answer));
       } else {
         await clearAssessmentAnswer(db, sessionId, cursor, protocol);
       }
       await getCurrent();
-      setAnswers(previous => ({ ...previous, [question.id]: selection }));
+      setAnswers(previous => ({ ...previous, [question.id]: answer }));
+      setDraftFields(answer.fields);
     });
+  }
+  function choose(value: string) {
+    if (!question || dirty) return;
+    const before = saved.selections;
+    const selection = demoMultiSelect.has(question.number)
+      ? before.includes(value) ? before.filter(v => v !== value) : [...before, value]
+      : before.includes(value) ? [] : [value];
+    persist(selection, saved.fields);
   }
 
   const styles = StyleSheet.create({
@@ -133,6 +149,7 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
     muted: { fontSize: 14, color: theme.textSecondary, lineHeight: 21 },
     button: { padding: 14, borderRadius: 12, borderColor: theme.border, borderWidth: 1, minHeight: 48 },
     selected: { borderColor: theme.primary, borderWidth: 2 },
+    input: { borderWidth: 1, borderColor: theme.border, color: theme.text, padding: 12, minHeight: 48, borderRadius: 10 },
     disabled: { opacity: 0.45 },
     error: { color: theme.error, fontSize: 15 },
   });
@@ -147,8 +164,8 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
   return <View style={styles.card}>
     <Text style={styles.heading}>Avaliações do paciente</Text>
     <Text style={styles.body}>{patient.fullName}</Text>
-    <Text style={styles.muted}>Homologação: somente dados fictícios. O questionário sociodemográfico salva alternativas no banco autenticado. Os demais instrumentos e campos livres ainda não foram integrados.</Text>
-    {button('Voltar aos pacientes', onBack)}
+    <Text style={styles.muted}>Homologação: somente dados fictícios. O questionário sociodemográfico salva alternativas e campos digitados no banco autenticado. Outros instrumentos e dados de identificação complementar ainda não foram integrados.</Text>
+    {button('Voltar aos pacientes', onBack, busy || dirty)}
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     {busy ? <Text style={styles.muted}>Processando…</Text> : null}
     {!ready && !busy ? button('Tentar novamente', () => { setBusy(true); setReload(v => v + 1); }) : null}
@@ -163,11 +180,21 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
       <Text style={styles.heading}>Questão {question.number} de {sociodemographicQuestions.length}</Text>
       <Text style={styles.body}>{question.sourceText}</Text>
       {demoOptions[question.number]?.map(option => <View key={option}>
-        {button(option, () => choose(option), busy, (answers[question.id] ?? []).includes(option))}
-      </View>) ?? <Text style={styles.muted}>Campo livre ainda não integrado nesta etapa.</Text>}
-      <Text style={styles.muted}>{busy ? 'Salvando…' : 'A posição e as alternativas são persistidas localmente após cada ação bem-sucedida.'}</Text>
-      {button('Anterior', () => { if (previous) navigate(previous); }, busy || !previous)}
-      {button('Próxima', () => { if (next) navigate(next); }, busy || !next)}
+        {button(option, () => choose(option), busy || dirty, saved.selections.includes(option))}
+      </View>)}
+      {socioFields(question.number, saved.selections).map(field => <View key={field.id} style={{ gap: 6 }}>
+        <Text style={styles.body}>{field.label}</Text>
+        <TextInput accessibilityLabel={field.label} style={styles.input} value={draftFields[field.id] ?? ''} maxLength={500}
+          editable={!busy} keyboardType={field.keyboard} onChangeText={value => setDraftFields(previous => ({ ...previous, [field.id]: value }))} />
+      </View>)}
+      {dirty ? <>
+        <Text style={styles.muted}>Texto ainda não salvo. Confirme antes de trocar de questão ou sair.</Text>
+        {button('Salvar campos digitados', () => persist(saved.selections, draftFields))}
+        {button('Descartar alterações não salvas', () => setDraftFields(saved.fields))}
+      </> : null}
+      <Text style={styles.muted}>{busy ? 'Salvando…' : 'As alternativas e a posição são salvas automaticamente. Campos digitados exigem confirmação de salvamento.'}</Text>
+      {button('Anterior', () => { if (previous) navigate(previous); }, busy || dirty || !previous)}
+      {button('Próxima', () => { if (next) navigate(next); }, busy || dirty || !next)}
     </> : null}
   </View>;
 }
