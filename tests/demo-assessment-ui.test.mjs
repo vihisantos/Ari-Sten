@@ -134,12 +134,10 @@ test('no clinical score, interpretation or validation is invented', () => {
   assert.match(assessment, /Nenhuma resposta é solicitada/);
 });
 
-test('unimplemented modules are clearly marked as under development', () => {
-  for (const id of ['preensao-palmar', 'tug', 'gds', 'lawton', 'katz']) {
-    assert.ok(assessment.includes(`'${id}'`), 'Missing development module: ' + id);
-  }
+test('the five remaining demo modules use the transcribed interactive catalog; unknown modules keep the fallback', () => {
+  assert.match(assessment, /remainingDemoSections\[moduleId\]/);
+  assert.match(assessment, /if \(remaining\) return remaining/);
   assert.match(assessment, /Módulo em desenvolvimento/);
-  assert.match(assessment, /Em desenvolvimento/);
   assert.match(shell, /12 MÓDULOS • FORMULÁRIOS INTERATIVOS/);
 });
 
