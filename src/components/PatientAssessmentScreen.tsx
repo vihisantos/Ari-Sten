@@ -7,6 +7,7 @@ import { loadPatientAssessmentSnapshot } from '../db/assessment-snapshot';
 import { sociodemographicQuestions } from '../assessment/sociodemographic';
 import { demoOptions, demoMultiSelect } from '../assessment/demo-options';
 import { socioFields, emptySocioAnswer, normalizeSocioAnswer, encodeSocioAnswer, decodeSocioAnswer, type SocioAnswer } from '../assessment/socio-qa-fields';
+import { createAutosaveQueue, setAssessmentNavigationBlocked } from '../assessment/autosave-queue';
 import { firstCursor, jumpTo, moveCursor, type AssessmentModule, type AssessmentCursor } from '../assessment/navigation';
 import { getThemeColors, type ColorScheme } from '../theme/colors';
 
@@ -32,6 +33,14 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
   const [cursor, setCursor] = useState(() => firstCursor(protocol));
   const [answers, setAnswers] = useState<Record<string, SocioAnswer>>({});
   const [draftFields, setDraftFields] = useState<Record<string, string>>({});
+  const draftRef = useRef<Record<string, string>>({});
+  const [savingText, setSavingText] = useState(false);
+  const [textFailed, setTextFailed] = useState(false);
+  const [textQueue] = useState(() => createAutosaveQueue<SocioAnswer>());
+  const owner = useRef({});
+  const revision = useRef(0);
+  const unsaved = useRef(false);
+  function setDraft(value: Record<string, string>) { draftRef.current = value; setDraftFields(value); }
   const [busy, setBusy] = useState(true);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -58,7 +67,7 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
         if (active.current) { working.current = false; setBusy(false); }
       }
     })();
-    return () => { active.current = false; connection.current = null; };
+    return () => { active.current = false; connection.current = null; revision.current++; setAssessmentNavigationBlocked(owner.current, false); };
   }, [patient.id, reload]);
 
   async function getCurrent() {
@@ -67,7 +76,7 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
     return db;
   }
   async function run(action: (db: SQLiteDatabase) => Promise<void>) {
-    if (working.current || !ready) return;
+    if (working.current || !ready || unsaved.current || textQueue.isPending()) return;
     working.current = true;
     setBusy(true);
     setError('');
@@ -91,7 +100,7 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
     }
     await getCurrent();
     setAnswers(stored);
-    setDraftFields(stored[position.itemId]?.fields ?? {});
+    setDraft(stored[position.itemId]?.fields ?? {});
     setCursor(position);
     setSessionId(id);
   }
@@ -110,13 +119,12 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
     void run(async db => {
       await saveAssessmentCursor(db, sessionId, target, protocol);
       await getCurrent();
-      setDraftFields(answers[target.itemId]?.fields ?? {});
+      setDraft(answers[target.itemId]?.fields ?? {});
       setCursor(target);
     });
   }
   const saved = question ? answers[question.id] ?? emptySocioAnswer() : emptySocioAnswer();
-  const dirty = question ? socioFields(question.number, saved.selections).some(field =>
-    (draftFields[field.id] ?? '') !== (saved.fields[field.id] ?? '')) : false;
+  const dirty = savingText || textFailed;
 
   function persist(selection: string[], fields: Record<string, string>) {
     if (!question || !sessionId) return;
@@ -130,11 +138,55 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
       }
       await getCurrent();
       setAnswers(previous => ({ ...previous, [question.id]: answer }));
-      setDraftFields(answer.fields);
+      setDraft(answer.fields);
     });
   }
+  function saveText(fields: Record<string, string>) {
+    if (!question || !sessionId || working.current || !ready || !connection.current) return;
+    setDraft(fields);
+    const answer = normalizeSocioAnswer(question.number, saved.selections, fields);
+    const target = cursor;
+    const id = sessionId;
+    const dbAtEdit = connection.current;
+    const ticket = ++revision.current;
+    unsaved.current = true;
+    setAssessmentNavigationBlocked(owner.current, true);
+    setSavingText(true);
+    setTextFailed(false);
+    setError('');
+    void textQueue.enqueue(answer, async snapshot => {
+      const db = await getCurrent();
+      if (db !== dbAtEdit) throw new Error('Sessão revogada.');
+      if (snapshot.selections.length || Object.keys(snapshot.fields).length) {
+        await saveAssessmentAnswer(db, id, target, protocol, 'answered', encodeSocioAnswer(snapshot));
+      } else {
+        await clearAssessmentAnswer(db, id, target, protocol);
+      }
+      await getCurrent();
+      setAnswers(previous => ({ ...previous, [target.itemId]: snapshot }));
+    }).then(() => {
+      if (!active.current || revision.current !== ticket) return;
+      unsaved.current = false;
+      setAssessmentNavigationBlocked(owner.current, false);
+      setSavingText(false);
+      setTextFailed(false);
+    }).catch(() => {
+      if (!active.current || revision.current !== ticket) return;
+      setSavingText(false);
+      setTextFailed(true);
+      setError('Não foi possível salvar o texto. Tente novamente antes de sair.');
+    });
+  }
+  function discardUnsaved() {
+    if (textQueue.isPending()) return;
+    unsaved.current = false;
+    setAssessmentNavigationBlocked(owner.current, false);
+    setTextFailed(false);
+    setError('');
+    setDraft(saved.fields);
+  }
   function choose(value: string) {
-    if (!question || dirty) return;
+    if (!question || dirty || unsaved.current) return;
     const before = saved.selections;
     const selection = demoMultiSelect.has(question.number)
       ? before.includes(value) ? before.filter(v => v !== value) : [...before, value]
@@ -185,14 +237,13 @@ export function PatientAssessmentScreen({ patient, scheme, onBack }: { patient: 
       {socioFields(question.number, saved.selections).map(field => <View key={field.id} style={{ gap: 6 }}>
         <Text style={styles.body}>{field.label}</Text>
         <TextInput accessibilityLabel={field.label} style={styles.input} value={draftFields[field.id] ?? ''} maxLength={500}
-          editable={!busy} keyboardType={field.keyboard} onChangeText={value => setDraftFields(previous => ({ ...previous, [field.id]: value }))} />
+          editable={!busy} keyboardType={field.keyboard} onChangeText={value => saveText({ ...draftRef.current, [field.id]: value })} />
       </View>)}
-      {dirty ? <>
-        <Text style={styles.muted}>Texto ainda não salvo. Confirme antes de trocar de questão ou sair.</Text>
-        {button('Salvar campos digitados', () => persist(saved.selections, draftFields))}
-        {button('Descartar alterações não salvas', () => setDraftFields(saved.fields))}
+      {textFailed ? <>
+        {button('Tentar salvar novamente', () => saveText(draftRef.current))}
+        {button('Descartar alterações não salvas', discardUnsaved)}
       </> : null}
-      <Text style={styles.muted}>{busy ? 'Salvando…' : 'As alternativas e a posição são salvas automaticamente. Campos digitados exigem confirmação de salvamento.'}</Text>
+      <Text style={styles.muted}>{busy || savingText ? 'Salvando…' : textFailed ? 'Alteração não salva.' : 'Alterações salvas localmente.'}</Text>
       {button('Anterior', () => { if (previous) navigate(previous); }, busy || dirty || !previous)}
       {button('Próxima', () => { if (next) navigate(next); }, busy || dirty || !next)}
     </> : null}
