@@ -2,27 +2,34 @@ import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { createLocalSession } from '../security/local-session';
 import { authenticateWithAndroid } from '../security/native-authentication';
+import { authenticateInForeground, revokeOnBackground } from '../security/foreground-authentication';
 
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 
 /** UI gate only: database encryption, restore and native lifecycle tests remain required. */
 export function LocalAccessGate({ children }: { children: ReactNode }) {
+  const authenticating = useRef(false);
+  const mounted = useRef(false);
   const [session] = useState(() => createLocalSession({
-    authenticate: authenticateWithAndroid,
+    authenticate: () => authenticateInForeground({
+      authenticate: authenticateWithAndroid,
+      isActive: () => AppState.currentState === 'active',
+      isCurrent: () => mounted.current && authenticating.current,
+      now: () => Date.now(),
+      wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
+    }),
     now: () => Date.now(),
     idleTimeoutMs: IDLE_TIMEOUT_MS,
   }));
   const [unlocked, setUnlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const authenticating = useRef(false);
-  const mounted = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
     const subscription = AppState.addEventListener('change', state => {
       if (state !== 'active') {
-        session.onBackground();
+        revokeOnBackground(session, authenticating.current);
         setUnlocked(false);
       }
     });
