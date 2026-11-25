@@ -26,7 +26,9 @@ test('official splash config plugin uses original logo and brand color', () => {
   assert.equal(app.android.splash, undefined);
 });
 test('clinical SQLCipher stays enabled and Expo Go demo isolates native plugins', () => {
-  assert.deepEqual(app.plugins[0], ['expo-sqlite', { useSQLCipher: true }]);
+  assert.deepEqual(app.plugins.find(p => Array.isArray(p) && p[0] === 'expo-sqlite'), ['expo-sqlite', { useSQLCipher: true }]);
+  assert.deepEqual(app.plugins.find(p => Array.isArray(p) && p[0] === 'expo-secure-store'), ['expo-secure-store', { configureAndroidBackup: false }]);
+  assert.equal(app.android.allowBackup, false);
   const previous = process.env.EXPO_PUBLIC_ARI_DEMO;
   try {
     process.env.EXPO_PUBLIC_ARI_DEMO = '1';
