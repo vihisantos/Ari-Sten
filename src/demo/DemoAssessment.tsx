@@ -58,7 +58,9 @@ import {
 } from './patient-flow';
 import { sociodemographicPresentation } from './question-presentation';
 
-const developmentModules = new Set(['preensao-palmar', 'tug', 'gds', 'lawton', 'katz']);
+import { remainingDemoSections } from './remaining-modules';
+
+const developmentModules = new Set<string>();
 const fictionalHelper = 'Resposta fictícia. Nada é salvo; não informe dados reais.';
 
 export function buildSections(moduleId: string): DemoSection[] {
@@ -175,6 +177,8 @@ export function buildSections(moduleId: string): DemoSection[] {
       fields: [{ kind: 'reference', id: 'silhuetas-demo', reference: 'silhuetas' }],
     }];
   }
+  const remaining = remainingDemoSections[moduleId];
+  if (remaining) return remaining;
   const module = assessmentModules.find(item => item.id === moduleId);
   return [{
     id: `development-${moduleId}`,
