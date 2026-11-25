@@ -8,11 +8,79 @@ import type { DemoAnswerValue, DemoAnswers } from './data';
 
 export type DemoKeyboard = 'default' | 'numeric';
 
-export type DemoField =
-  | { kind: 'text'; id: string; label: string; placeholder: string; keyboard: DemoKeyboard; helper: string }
-  | { kind: 'radio' | 'check'; id: string; label: string; options: readonly string[]; helper: string }
-  | { kind: 'reference'; id: string; reference: string };
+/** Outline glyphs used by the demo-only presentation cards. */
+export type DemoIconName =
+  | 'analytics-outline'
+  | 'body-outline'
+  | 'briefcase-outline'
+  | 'business-outline'
+  | 'calendar-outline'
+  | 'card-outline'
+  | 'cash-outline'
+  | 'checkmark-circle-outline'
+  | 'checkmark-outline'
+  | 'chevron-forward-outline'
+  | 'close-outline'
+  | 'cube-outline'
+  | 'female-outline'
+  | 'fitness-outline'
+  | 'flag-outline'
+  | 'flame-outline'
+  | 'happy-outline'
+  | 'heart-outline'
+  | 'help-circle-outline'
+  | 'home-outline'
+  | 'images-outline'
+  | 'male-outline'
+  | 'medkit-outline'
+  | 'people-outline'
+  | 'person-outline'
+  | 'ribbon-outline'
+  | 'school-outline'
+  | 'star-outline'
+  | 'walk-outline'
+  | 'wine-outline';
 
+export interface DemoRevealField {
+  /** Option that unlocks the extra field (radio value or checked value). */
+  option: string;
+  field: DemoField;
+}
+
+export type DemoField =
+  | {
+      kind: 'text';
+      id: string;
+      label: string;
+      placeholder: string;
+      keyboard: DemoKeyboard;
+      helper: string;
+      /** Underline-style input used by the patient registration cards. */
+      variant?: 'line';
+      /** Suggestions appear as tappable chips and fill the text input. */
+      suggestions?: readonly string[];
+      /** Derived value, currently the age calculated from the birth date. */
+      computed?: 'age';
+      editable?: boolean;
+      icon?: DemoIconName;
+    }
+  | {
+      kind: 'radio' | 'check';
+      id: string;
+      label: string;
+      options: readonly string[];
+      helper: string;
+      icons?: readonly DemoIconName[];
+      reveals?: readonly DemoRevealField[];
+    }
+  | { kind: 'reference'; id: string; reference: string }
+  | {
+      kind: 'interactive';
+      id: string;
+      interactive: 'visuospatial-trail' | 'visuospatial-cube';
+    };
+
+export type DemoTextField = Extract<DemoField, { kind: 'text' }>;
 export type DemoChoiceField = Extract<DemoField, { kind: 'radio' | 'check' }>;
 
 export interface DemoSection {
@@ -70,12 +138,22 @@ export function toggleChoiceAnswer(
   );
 }
 
+/** Extra fields unlocked by the current radio/checkbox selection. */
+export function revealedFields(field: DemoField, answers: DemoAnswers): DemoField[] {
+  if (field.kind !== 'radio' && field.kind !== 'check') return [];
+  const value = answers[field.id];
+  const selected = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
+  return (field.reveals ?? [])
+    .filter(reveal => selected.includes(reveal.option))
+    .map(reveal => reveal.field);
+}
+
 /**
  * Relative rendering cost. Long checklists and original references are kept
  * alone so a frame never requires excessive scrolling. Infinity means "own page".
  */
 export function fieldWeight(field: DemoField): number {
-  if (field.kind === 'reference') return Number.POSITIVE_INFINITY;
+  if (field.kind === 'reference' || field.kind === 'interactive') return Number.POSITIVE_INFINITY;
   if (field.kind === 'check') {
     if (field.options.length > 6) return Number.POSITIVE_INFINITY;
     return field.options.length > 4 ? 2 : 1;

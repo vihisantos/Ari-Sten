@@ -17,7 +17,7 @@ test('entrypoint requires explicit opt-in for standalone demo', () => {
   assert.match(app, /<AppDemo \/>/);
   assert.match(demo, /DemoAssessment/);
   assert.match(app, /Não use dados reais de pacientes/);
-  assert.match(demoData, /Não use dados reais de pacientes/);
+  assert.match(demoData, /Não informe dados reais de pacientes/);
   for (const sourceText of [app, demo, demoData]) {
     assert.doesNotMatch(sourceText, /PatientsScreen|ProfessorProfileScreen|src\/db\/patients|createPatient|supabase/);
   }

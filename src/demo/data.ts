@@ -1,63 +1,21 @@
 /**
- * Conteúdo exclusivamente fictício da demonstração Expo Go.
+ * Conteúdo exclusivamente local da demonstração Expo Go.
  * Nenhum registro, repositório, banco clínico ou serviço externo é utilizado aqui.
  */
 
-/** Respostas fictícias em memória; nunca gravadas em banco ou serviço externo. */
+/** Respostas digitadas na demo em memória; nunca gravadas em banco ou serviço externo. */
 export type DemoAnswerValue = string | string[];
 export type DemoAnswers = Record<string, DemoAnswerValue>;
 
-export interface DemoPatient {
+/** Paciente criado durante a demonstração, mantido apenas enquanto o app está aberto. */
+export interface DemoPatientRecord {
   id: string;
   name: string;
   initials: string;
-  situation: string;
-  module: string;
-  note: string;
+  answers: DemoAnswers;
+  /** Rascunho criado automaticamente assim que o nome é digitado. */
+  draft?: boolean;
 }
-
-export const demoPatients: DemoPatient[] = [
-  {
-    id: 'demo-001',
-    name: 'Paciente Fictício 01',
-    initials: 'PF',
-    situation: 'Aguardando avaliação',
-    module: 'Questionário sociodemográfico',
-    note: 'Registro ilustrativo para navegação visual. Nenhuma informação pessoal.',
-  },
-  {
-    id: 'demo-002',
-    name: 'Paciente Fictício 02',
-    initials: 'PF',
-    situation: 'Prévia em andamento',
-    module: 'MoCA',
-    note: 'Exemplo de estágio: formulário transcrito em prévia somente leitura.',
-  },
-  {
-    id: 'demo-003',
-    name: 'Paciente Fictício 03',
-    initials: 'PF',
-    situation: 'Prévia em andamento',
-    module: 'SPPB',
-    note: 'Exemplo de estágio: quatro páginas originais disponíveis offline.',
-  },
-  {
-    id: 'demo-004',
-    name: 'Paciente Fictício 04',
-    initials: 'PF',
-    situation: 'Aguardando avaliação',
-    module: 'Escala de 9 silhuetas',
-    note: 'Exemplo de estágio: demonstração visual interativa.',
-  },
-  {
-    id: 'demo-005',
-    name: 'Paciente Fictício 05',
-    initials: 'PF',
-    situation: 'Estrutura em preparação',
-    module: 'GDS',
-    note: 'Exemplo de estágio: módulo registrado, ainda sem questões transcritas.',
-  },
-];
 
 export interface DemoHistoryEntry {
   id: string;
@@ -67,32 +25,8 @@ export interface DemoHistoryEntry {
   state: string;
 }
 
-export const demoHistory: DemoHistoryEntry[] = [
-  {
-    id: 'hist-demo-001',
-    patient: 'Paciente Fictício 02',
-    module: 'MoCA',
-    when: 'Data ilustrativa',
-    state: 'Prévia explorada — sem escore',
-  },
-  {
-    id: 'hist-demo-002',
-    patient: 'Paciente Fictício 03',
-    module: 'SPPB',
-    when: 'Data ilustrativa',
-    state: 'Prévia explorada — sem escore',
-  },
-  {
-    id: 'hist-demo-003',
-    patient: 'Paciente Fictício 04',
-    module: 'Escala de 9 silhuetas',
-    when: 'Data ilustrativa',
-    state: 'Demonstração visual — sem escore',
-  },
-];
-
 export const demoNotice =
-  'Não use dados reais de pacientes. Todos os nomes, situações e históricos são fictícios e existem apenas para demonstrar a navegação.';
+  'Não informe dados reais de pacientes. O nome e as respostas ficam apenas na memória desta demonstração e desaparecem ao fechar o app.';
 
 export interface DemoProfessor {
   name: string;

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   demoNavigation,
+  isAssessmentStage,
   isNavSelected,
   navLabelFor,
   profileReturnScreen,
@@ -42,7 +43,17 @@ test('profile returns to the destination it was opened from', () => {
   assert.equal(profileReturnScreen('avaliacoes'), 'avaliacoes');
   assert.equal(profileReturnScreen('historico'), 'historico');
   assert.equal(profileReturnScreen('perfil'), 'inicio');
+  assert.equal(profileReturnScreen('novo-paciente'), 'novo-paciente');
   assert.equal(demoNavigation.some(item => item.id === 'perfil'), false);
+  assert.equal(demoNavigation.some(item => item.id === 'novo-paciente'), false);
+  assert.equal(demoNavigation.some(item => item.id === 'escolher-modulo'), false);
+  assert.equal(demoNavigation.some(item => item.id === 'termos'), false);
+});
+
+test('module choice and terms highlight Avaliações without becoming tabs', () => {
+  assert.equal(isAssessmentStage('escolher-modulo'), true);
+  assert.equal(isAssessmentStage('termos'), true);
+  assert.equal(isAssessmentStage('inicio'), false);
 });
 
 test('every tab has a visible accessible label and a Figma-matching outline glyph', () => {
