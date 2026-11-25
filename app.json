@@ -17,6 +17,12 @@
     },
     "plugins": [
       [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
+      [
         "expo-sqlite",
         {
           "useSQLCipher": true
