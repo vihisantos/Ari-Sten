@@ -59,11 +59,11 @@ test('new patient, new module and restart clear progress; returning to a tab doe
 
 test('DemoAssessment renders the session cursor instead of owning one', () => {
   assert.doesNotMatch(assessment, /useState<DemoCursor>/);
-  assert.match(assessment, /onCursorChange\(current => nextCursor\(current, layouts, moduleCount\)\)/);
-  assert.match(assessment, /onCursorChange\(current => previousCursor\(current, layouts\)\)/);
-  assert.match(assessment, /onCursorChange\(current => cursorForSection\(current, index\)\)/);
+  assert.match(assessment, /onCursorChange\(nextCursor\(safeCursor, layouts, moduleCount\)\)/);
+  assert.match(assessment, /onCursorChange\(previousCursor\(safeCursor, layouts\)\)/);
+  assert.match(assessment, /onCursorChange\(cursorForSection\(safeCursor, index\)\)/);
   assert.match(assessment, /onCursorChange\(cursorForModuleSection\(module, targetSection\)\)/);
-  assert.match(assessment, /onCursorChange\(current => \(\{ \.\.\.current, pageIndex: index \}\)\)/);
+  assert.match(assessment, /onCursorChange\(\{ \.\.\.safeCursor, pageIndex: index \}\)/);
   assert.match(assessment, /strokes: drawings\[field\.id\] \?\? \[\]/);
   assert.match(assessment, /onStrokesChange: \(update: StrokeUpdate\) => onDrawingChange\(field\.id, update\)/);
 });

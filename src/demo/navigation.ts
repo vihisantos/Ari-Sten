@@ -59,6 +59,25 @@ export function isAssessmentStage(screen: DemoScreen): boolean {
   return screen === 'avaliacoes' || screen === 'escolher-modulo' || screen === 'termos';
 }
 
+/** Telas com progresso próprio: a rolagem é guardada e restaurada ao trocar de aba. */
+export function isProgressScreen(screen: DemoScreen): boolean {
+  return screen === 'avaliacoes' || screen === 'novo-paciente';
+}
+
+/** Telas que representam uma saída temporária da avaliação, não navegação do formulário. */
+export function isTemporaryExitScreen(screen: DemoScreen): boolean {
+  return screen === 'inicio'
+    || screen === 'pacientes'
+    || screen === 'historico'
+    || screen === 'configuracoes'
+    || screen === 'perfil';
+}
+
+/** Só a volta de uma saída temporária restaura a rolagem guardada. */
+export function isScrollResumeTransition(previous: DemoScreen, next: DemoScreen): boolean {
+  return isProgressScreen(next) && isTemporaryExitScreen(previous);
+}
+
 /** Profile has no tab: remember where it was opened so Voltar can go back. */
 export function profileReturnScreen(from: DemoScreen): DemoScreen {
   return from === 'perfil' ? 'inicio' : from;

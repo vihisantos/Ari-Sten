@@ -65,7 +65,7 @@ test('phone navbar is a floating Figma-style pill with permanent labels', () => 
 
 test('screen changes use a short fade without remounting the input tree', () => {
   assert.match(demo, /Animated\.timing\(fade, \{ toValue: 1, duration: 160, useNativeDriver: true \}\)/);
-  assert.match(demo, /<Animated\.View style=\{\{ opacity: fade, gap: wide \? 22 : 18 \}\}>/);
+  assert.match(demo, /<Animated\.View style=\{\{ opacity: fade, gap: wide \? 22 : 18 \}\} onLayout=\{handleContentLayout\}>/);
   assert.match(demo, /useEffect\(\(\) => \{[\s\S]*?\}, \[screen, fade\]\)/);
 });
 
@@ -150,7 +150,7 @@ test('profile bubble opens a fictional profile screen with a back action', () =>
 });
 
 test('demo reuses shared previews and preserves the 12-module staging', () => {
-  assert.match(demo, /import \{ DemoAssessment \} from '\.\/DemoAssessment'/);
+  assert.match(demo, /import \{ DemoAssessment, buildSections \} from '\.\/DemoAssessment'/);
   assert.match(demo, /import \{ WelcomeHero \} from '\.\.\/components\/WelcomeHero'/);
   assert.match(preview, /assessmentModules\.map/);
   const ids = [...modules.matchAll(/\{ id: '([a-z-]+)', title:/g)].map(match => match[1]);

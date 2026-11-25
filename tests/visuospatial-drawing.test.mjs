@@ -53,7 +53,7 @@ test('undo removes only the last stroke and clear empties the whole surface', ()
   assert.match(freehand, /onResponderTerminationRequest=\{\(\) => false\}/);
   assert.match(freehand, /onDrawingFocusChange\?\.\(true\)/);
   assert.match(freehand, /onDrawingFocusChange\?\.\(false\)/);
-  assert.match(read('src/demo/AppDemo.tsx'), /<ScrollView contentContainerStyle=\{styles\.scroll\} scrollEnabled=\{!drawingActive\}>/);
+  assert.match(read('src/demo/AppDemo.tsx'), /<ScrollView ref=\{scrollRef\} onScroll=\{handleScroll\}[\s\S]*?scrollEnabled=\{!drawingActive\}>/);
   assert.doesNotMatch(freehand, /Math\.round|toFixed|snap|suav|interpol/);
 });
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Image,
@@ -10,6 +10,10 @@ import {
   Text,
   TouchableOpacity,
   useColorScheme,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewInstance,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -17,15 +21,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WelcomeHero } from '../components/WelcomeHero';
 import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
-import { DemoAssessment } from './DemoAssessment';
+import { DemoAssessment, buildSections } from './DemoAssessment';
 import { DemoTerms } from './DemoTerms';
-import type { DemoCursor } from './assessment-flow';
+import { assessmentModules } from '../assessment/module-order';
+import { buildLayout, type DemoCursor } from './assessment-flow';
 import {
+  clampScrollOffset,
   demoCursorAtModule,
   firstDemoCursor,
   resolveStrokes,
   withDrawing,
+  describeProgress,
   type DemoDrawings,
+  type ProgressDescription,
   type StrokeUpdate,
 } from './assessment-progress';
 import { ModulePicker } from './ModulePicker';
@@ -40,6 +48,8 @@ import {
   demoNavigation,
   isAssessmentStage,
   isNavSelected,
+  isProgressScreen,
+  isScrollResumeTransition,
   profileReturnScreen,
   type DemoNavItem,
   type DemoScreen,
@@ -280,6 +290,11 @@ interface ContentProps {
   onCursorChange: React.Dispatch<React.SetStateAction<DemoCursor>>;
   drawings: DemoDrawings;
   onDrawingChange: (key: string, update: StrokeUpdate) => void;
+  inProgress: boolean;
+  progressInfo: ProgressDescription | null;
+  onResumeAssessment: () => void;
+  onResumeFromPicker: () => void;
+  onOpenModulePicker: () => void;
   onBack: () => void;
   onNewPatient: () => void;
   onCancelRegistration: () => void;
@@ -313,6 +328,11 @@ function Content({
   onCursorChange,
   drawings,
   onDrawingChange,
+  inProgress,
+  progressInfo,
+  onResumeAssessment,
+  onResumeFromPicker,
+  onOpenModulePicker,
   onBack,
   onNewPatient,
   onCancelRegistration,
@@ -398,6 +418,8 @@ function Content({
       patientName={currentPatient?.name}
       onSelect={onChooseModule}
       onBack={() => setScreen('novo-paciente')}
+      resumeLabel={inProgress ? progressInfo?.label ?? null : null}
+      onResume={inProgress ? onResumeFromPicker : undefined}
     />;
   }
   if (screen === 'avaliacoes') {
@@ -416,8 +438,35 @@ function Content({
         </View>
       </>;
     }
+    if (!inProgress) {
+      return <>
+        <Text style={styles.stageChip}>AVALIAÇÕES • NENHUM REGISTRO REAL</Text>
+        <View style={styles.card}>
+          <Text style={styles.title}>Nenhuma avaliação em andamento</Text>
+          <Text style={styles.paragraph}>
+            {currentPatient
+              ? `O cadastro de ${currentPatient.name} está pronto. Escolha por qual módulo a avaliação deve começar.`
+              : 'Cadastre um paciente fictício para começar a avaliação nesta sessão.'}
+          </Text>
+          <TouchableOpacity accessibilityRole="button"
+            onPress={currentPatient ? onOpenModulePicker : onNewPatient} style={styles.button}>
+            <Text style={styles.buttonText}>{currentPatient ? 'Escolher módulo' : 'Novo paciente'}</Text>
+          </TouchableOpacity>
+        </View>
+      </>;
+    }
     return <>
       <Text style={styles.stageChip}>12 MÓDULOS • FORMULÁRIOS INTERATIVOS • NÃO INFORME DADOS REAIS</Text>
+      <View style={styles.card} accessibilityLabel="Retomar avaliação em andamento">
+        <Text style={styles.stageChip}>EM ANDAMENTO</Text>
+        <Text style={styles.title}>Continuar avaliação</Text>
+        <Text style={styles.paragraph}>{progressInfo?.label ?? 'Módulo inicial'}</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ir para o quadro atual"
+          onPress={onResumeAssessment} style={styles.button}>
+          <Ionicons name="locate-outline" size={19} color={theme.primaryText} />
+          <Text style={styles.buttonText}>Ir para o quadro atual</Text>
+        </TouchableOpacity>
+      </View>
       <DemoAssessment
         key={`avaliacao-${assessmentKey}`}
         scheme={scheme}
@@ -538,15 +587,31 @@ function DemoShell() {
   const [assessmentKey, setAssessmentKey] = useState(0);
   const [assessmentStartModule, setAssessmentStartModule] = useState(0);
   const [assessmentDone, setAssessmentDone] = useState(false);
+  const [assessmentStarted, setAssessmentStarted] = useState(false);
   const [drawingActive, setDrawingActive] = useState(false);
   // O cursor e os traços ficam na sessão: trocar de aba desmonta o formulário,
   // mas não pode fazer a avaliação voltar ao começo.
   const [registrationCursor, setRegistrationCursor] = useState<DemoCursor>(firstDemoCursor);
   const [assessmentCursor, setAssessmentCursor] = useState<DemoCursor>(firstDemoCursor);
   const [drawings, setDrawings] = useState<DemoDrawings>({});
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const savedScrollY = useRef(0);
+  const pendingScrollRestore = useRef(false);
+  const previousScreen = useRef<DemoScreen>(screen);
+  const contentHeight = useRef(0);
+  const viewportHeight = useRef(0);
+  const activeCursor = screen === 'novo-paciente' ? registrationCursor : assessmentCursor;
+  const lastActiveCursor = useRef(activeCursor);
+  const wide = width >= 800;
+  const budget = wide ? 5 : 3;
+  const inProgress = Boolean(currentPatient && assessmentStarted && !assessmentDone);
+  const progressInfo = useMemo(() => {
+    const module = assessmentModules[assessmentCursor.moduleIndex];
+    if (!module) return null;
+    return describeProgress(module.title, buildLayout(buildSections(module.id), budget), assessmentCursor);
+  }, [assessmentCursor, budget]);
   const scheme = override ?? (systemScheme === 'dark' ? 'dark' : 'light');
   const theme = useMemo(() => getThemeColors(scheme), [scheme]);
-  const wide = width >= 800;
   const compact = width < 360;
   const styles = useMemo(
     () => makeStyles(theme, scheme, wide, compact, bottomInset),
@@ -562,6 +627,26 @@ function DemoShell() {
     fade.setValue(0.72);
     Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true }).start();
   }, [screen, fade]);
+
+  // useLayoutEffect roda antes dos eventos de layout: a nova tela é marcada
+  // como "a restaurar" antes de qualquer medição do ScrollView.
+  useLayoutEffect(() => {
+    if (isScrollResumeTransition(previousScreen.current, screen)) {
+      pendingScrollRestore.current = true;
+      contentHeight.current = 0;
+      viewportHeight.current = 0;
+    }
+    previousScreen.current = screen;
+  }, [screen]);
+
+  // Avanço/volta normal troca o cursor: esse caso deve ir ao topo, não restaurar.
+  useLayoutEffect(() => {
+    if (lastActiveCursor.current === activeCursor) return;
+    lastActiveCursor.current = activeCursor;
+    if (!isProgressScreen(screen) || pendingScrollRestore.current) return;
+    savedScrollY.current = 0;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [activeCursor, screen]);
 
   /**
    * O cartão do paciente "salva" em memória no momento em que o nome aparece.
@@ -584,6 +669,54 @@ function DemoShell() {
       ? current.map(patient => patient.id === id ? record : patient)
       : [...current, record]);
   }, [answers, patients.length, screen]);
+
+  function resetScroll() {
+    savedScrollY.current = 0;
+    pendingScrollRestore.current = false;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }
+
+  function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    if (isProgressScreen(screen)) savedScrollY.current = event.nativeEvent.contentOffset.y;
+  }
+
+  function handleViewportLayout(event: LayoutChangeEvent) {
+    viewportHeight.current = event.nativeEvent.layout.height;
+    tryRestoreScroll();
+  }
+
+  function handleContentLayout(event: LayoutChangeEvent) {
+    contentHeight.current = Math.max(contentHeight.current, event.nativeEvent.layout.height);
+    tryRestoreScroll();
+  }
+
+  function handleContentSizeChange(_width: number, height: number) {
+    contentHeight.current = height;
+    tryRestoreScroll();
+  }
+
+  function tryRestoreScroll() {
+    if (!pendingScrollRestore.current || !isProgressScreen(screen)) return;
+    const y = clampScrollOffset(savedScrollY.current, contentHeight.current, viewportHeight.current);
+    if (y === null) return;
+    pendingScrollRestore.current = false;
+    // Um frame extra deixa o ScrollView aplicar o tamanho recém-medido.
+    requestAnimationFrame(() => {
+      if (isProgressScreen(screen)) scrollRef.current?.scrollTo({ y, animated: false });
+    });
+  }
+
+  function resumeAssessment() {
+    pendingScrollRestore.current = true;
+    tryRestoreScroll();
+  }
+
+  function resumeFromPicker() {
+    pendingScrollRestore.current = true;
+    contentHeight.current = 0;
+    viewportHeight.current = 0;
+    setScreen('avaliacoes');
+  }
 
   function updateDrawing(key: string, update: StrokeUpdate) {
     setDrawings(current => withDrawing(
@@ -608,12 +741,15 @@ function DemoShell() {
     setRegistrationCursor(firstDemoCursor);
     setAssessmentCursor(firstDemoCursor);
     setDrawings({});
+    setAssessmentStarted(false);
+    resetScroll();
     setScreen('novo-paciente');
   }
 
   function cancelRegistration() {
     setAnswers({});
     setRegistrationCursor(firstDemoCursor);
+    resetScroll();
     setScreen('pacientes');
   }
 
@@ -643,7 +779,9 @@ function DemoShell() {
     setAssessmentCursor(firstDemoCursor);
     setDrawings({});
     setAssessmentDone(false);
+    setAssessmentStarted(false);
     setAssessmentKey(key => key + 1);
+    resetScroll();
     setScreen('escolher-modulo');
   }
 
@@ -656,7 +794,9 @@ function DemoShell() {
     setAssessmentCursor(demoCursorAtModule(index));
     setDrawings({});
     setAssessmentDone(false);
+    setAssessmentStarted(true);
     setAssessmentKey(key => key + 1);
+    resetScroll();
     setHistory(current => [{
       id: entryId,
       patient: currentPatient.name,
@@ -678,13 +818,16 @@ function DemoShell() {
       ? { ...entry, state: 'Concluída • termos aceitos' }
       : entry));
     setAssessmentDone(true);
+    setAssessmentStarted(false);
     setScreen('historico');
   }
 
   function restartAssessment() {
     setAssessmentDone(false);
+    setAssessmentStarted(false);
     setAssessmentCursor(demoCursorAtModule(assessmentStartModule));
     setDrawings({});
+    resetScroll();
     setScreen('escolher-modulo');
   }
 
@@ -726,11 +869,13 @@ function DemoShell() {
             </TouchableOpacity>
           </View>
         </View>}
-        <ScrollView contentContainerStyle={styles.scroll} scrollEnabled={!drawingActive}>
+        <ScrollView ref={scrollRef} onScroll={handleScroll} scrollEventThrottle={16}
+          onLayout={handleViewportLayout} onContentSizeChange={handleContentSizeChange}
+          contentContainerStyle={styles.scroll} scrollEnabled={!drawingActive}>
           <View style={styles.demoBanner} accessibilityRole="text">
             <Text style={styles.demoBannerText}>MODO DEMONSTRAÇÃO • DADOS FICTÍCIOS</Text>
           </View>
-          <Animated.View style={{ opacity: fade, gap: wide ? 22 : 18 }}>
+          <Animated.View style={{ opacity: fade, gap: wide ? 22 : 18 }} onLayout={handleContentLayout}>
             <Content screen={screen} scheme={scheme} styles={styles} answers={answers}
               setAnswers={setAnswers} setScreen={setScreen} setOverride={setOverride}
               setDrawingActive={setDrawingActive}
@@ -741,6 +886,11 @@ function DemoShell() {
               onCursorChange={screen === 'novo-paciente' ? setRegistrationCursor : setAssessmentCursor}
               drawings={drawings}
               onDrawingChange={updateDrawing}
+              inProgress={inProgress}
+              progressInfo={progressInfo}
+              onResumeAssessment={resumeAssessment}
+              onResumeFromPicker={resumeFromPicker}
+              onOpenModulePicker={() => setScreen('escolher-modulo')}
               onBack={() => setScreen(profileReturn)}
               onNewPatient={openNewPatient}
               onCancelRegistration={cancelRegistration}

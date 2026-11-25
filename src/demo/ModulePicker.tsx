@@ -10,11 +10,16 @@ export function ModulePicker({
   patientName,
   onSelect,
   onBack,
+  resumeLabel,
+  onResume,
 }: {
   scheme: ColorScheme;
   patientName?: string;
   onSelect: (index: number) => void;
   onBack: () => void;
+  /** Preenchido apenas quando existe avaliação em andamento nesta sessão. */
+  resumeLabel?: string | null;
+  onResume?: () => void;
 }) {
   const { width } = useWindowDimensions();
   const wide = width >= 800;
@@ -33,6 +38,16 @@ export function ModulePicker({
         </Text>
       </View>
     </View>
+
+    {resumeLabel && onResume ? <View style={styles.resumeCard} accessibilityLabel="Avaliação em andamento">
+      <Text style={styles.resumeChip}>EM ANDAMENTO</Text>
+      <Text style={styles.resumeLabel}>Continuar avaliação</Text>
+      <Text style={styles.resumeDetail}>{resumeLabel}</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar para a avaliação em andamento"
+        onPress={onResume} style={styles.resumeButton}>
+        <Text style={styles.resumeButtonText}>Voltar para a avaliação</Text>
+      </TouchableOpacity>
+    </View> : null}
 
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar ao cadastro"
       onPress={onBack} style={styles.back}>
@@ -80,6 +95,15 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
     introText: { flex: 1, gap: 6 },
     heading: { color: theme.text, fontSize: wide ? 27 : 23, fontWeight: '800' },
     description: { color: theme.textSecondary, fontSize: 14, lineHeight: 21 },
+    resumeCard: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
+      borderRadius: 16, padding: 16, gap: 6 },
+    resumeChip: { color: theme.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+    resumeLabel: { color: theme.text, fontSize: 18, fontWeight: '800' },
+    resumeDetail: { color: theme.textSecondary, fontSize: 13, lineHeight: 19 },
+    resumeButton: { alignSelf: 'flex-start', minHeight: 42, justifyContent: 'center',
+      backgroundColor: theme.background, borderWidth: 1, borderColor: theme.primary,
+      borderRadius: 11, paddingHorizontal: 14, marginTop: 4 },
+    resumeButtonText: { color: theme.primary, fontSize: 14, fontWeight: '800' },
     back: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', minHeight: 44 },
     backText: { color: theme.primary, fontSize: 14, fontWeight: '700' },
     grid: { flexDirection: wide ? 'row' : 'column', flexWrap: wide ? 'wrap' : 'nowrap', gap: 14 },
