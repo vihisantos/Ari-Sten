@@ -28,3 +28,27 @@ export async function verifyKeyedConnection(db: SQLite.SQLiteDatabase): Promise<
     throw new Error('Acesso seguro ao banco indisponível.');
   }
 }
+
+/**
+ * Initialize a freshly opened native connection BEFORE any schema query or migration.
+ * The caller must supply a randomly generated 256-bit secret from the future
+ * device key provider. Hex is the encoded passphrase, not a user-entered PIN.
+ * No plaintext fallback: callers must discard/close the handle on any failure.
+ */
+export async function initializeKeyedConnection(
+  db: SQLite.SQLiteDatabase, secretHex: string,
+): Promise<void> {
+  if (!/^[0-9a-f]{64}$/i.test(secretHex)) {
+    throw new Error('Chave local inválida.');
+  }
+  try {
+    await requireNativeSqlCipher(db);
+    // Strict hex validation above prevents quoting or SQL injection. SQLCipher
+    // derives the database key from this high-entropy passphrase.
+    await db.execAsync(`PRAGMA key = '${secretHex}';`);
+    await verifyKeyedConnection(db);
+  } catch {
+    // Native errors may include the SQL statement. Never propagate a key in an error.
+    throw new Error('Não foi possível inicializar o banco criptografado.');
+  }
+}
