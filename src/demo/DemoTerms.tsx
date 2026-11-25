@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { canFinishTerms } from './patient-flow';
+import { demoResearchTerms } from './research-terms';
 
 const statements = [
   'Esta demonstração não gera laudo, diagnóstico, escore nem prontuário.',
@@ -23,6 +24,7 @@ export function DemoTerms({
   onConfirm: () => void;
 }) {
   const [confirmations, setConfirmations] = useState<readonly [boolean, boolean]>([false, false]);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const theme = useMemo(() => getThemeColors(scheme), [scheme]);
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const ready = canFinishTerms(confirmations);
@@ -57,6 +59,23 @@ export function DemoTerms({
       {statements.map(statement => <View key={statement} style={styles.statement}>
         <Ionicons name="checkmark-circle-outline" size={18} color={theme.primary} importantForAccessibility="no" />
         <Text style={styles.statementText}>{statement}</Text>
+      </View>)}
+    </View>
+
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Documentos de referência</Text>
+      <Text style={styles.statementText}>Prévia da transcrição original. Nenhum aceite, assinatura ou documento pessoal é coletado aqui. Na pesquisa real, o consentimento e o assentimento aplicável devem ser obtidos antes da coleta, conforme o protocolo aprovado. Confira os fac-símiles e a versão aprovada antes de usar.</Text>
+      {demoResearchTerms.map(term => <View key={term.id} style={styles.documentCard}>
+        <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: expanded === term.id }}
+          onPress={() => setExpanded(current => current === term.id ? null : term.id)} style={styles.documentHeader}>
+          <Text style={styles.documentTitle}>{term.title}</Text>
+          <Ionicons name={expanded === term.id ? 'chevron-up-outline' : 'chevron-down-outline'}
+            size={22} color={theme.primary} importantForAccessibility="no" />
+        </TouchableOpacity>
+        {expanded === term.id ? term.pages.map(page => <View key={page.printedPage} style={styles.documentPage}>
+          <Text style={styles.pageLabel}>Página impressa {page.printedPage} • PDF {page.pdfPage}</Text>
+          <Text selectable style={styles.documentText}>{page.text}</Text>
+        </View>) : null}
       </View>)}
     </View>
 
@@ -102,6 +121,12 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>) {
     cardTitle: { color: theme.text, fontSize: 18, fontWeight: '800' },
     statement: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     statementText: { flex: 1, color: theme.textSecondary, fontSize: 14, lineHeight: 21 },
+    documentCard: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, gap: 12 },
+    documentHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+    documentTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: theme.primary },
+    documentPage: { borderTopWidth: 1, borderColor: theme.border, paddingTop: 12, gap: 8 },
+    pageLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
+    documentText: { color: theme.text, fontSize: 15, lineHeight: 23 },
     checkboxRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 11, minHeight: 48 },
     checkboxText: { flex: 1, color: theme.text, fontSize: 14, lineHeight: 21 },
     finish: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9,
