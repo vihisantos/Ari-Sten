@@ -16,6 +16,7 @@ import { PatientsScreen } from './src/components/PatientsScreen';
 import { AssessmentPreview } from './src/components/AssessmentPreview';
 import { ProfessorProfileScreen } from './src/components/ProfessorProfileScreen';
 import { WelcomeHero } from './src/components/WelcomeHero';
+import { LocalAccessGate } from './src/components/LocalAccessGate';
 
 type Screen = 'inicio' | 'pacientes' | 'avaliacoes' | 'historico' | 'configuracoes';
 
@@ -31,7 +32,7 @@ const navigation: { id: Screen; label: string }[] = [
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const originalMark = require('./assets/branding/ari-sten-mark-original.png');
 
-export default function App() {
+function AriStenHome() {
   const systemScheme = useColorScheme();
   const { width } = useWindowDimensions();
   const [override, setOverride] = useState<'light' | 'dark' | null>(null);
@@ -174,4 +175,10 @@ export default function App() {
       </View>
     </View>
   </SafeAreaView>;
+}
+
+export default function App() {
+  // Explicit Expo Go demo only. The normal APK always starts locked.
+  if (process.env.EXPO_PUBLIC_ARI_DEMO === '1') return <AriStenHome />;
+  return <LocalAccessGate><AriStenHome /></LocalAccessGate>;
 }
