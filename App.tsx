@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   Image,
   SafeAreaView,
   ScrollView,
@@ -12,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { colors, getThemeColors } from './src/theme/colors';
+import { isAssessmentNavigationBlocked } from './src/assessment/autosave-queue';
 import { PatientsScreen } from './src/components/PatientsScreen';
 import { AssessmentPreview } from './src/components/AssessmentPreview';
 import { ProfessorProfileScreen } from './src/components/ProfessorProfileScreen';
@@ -36,7 +38,15 @@ function AriStenHome() {
   const systemScheme = useColorScheme();
   const { width } = useWindowDimensions();
   const [override, setOverride] = useState<'light' | 'dark' | null>(null);
-  const [screen, setScreen] = useState<Screen>('inicio');
+  const [screen, setScreenState] = useState<Screen>('inicio');
+  function setScreen(target: Screen) {
+    if (target === screen) return;
+    if (isAssessmentNavigationBlocked()) {
+      Alert.alert('Salvamento em andamento', 'Aguarde o salvamento ou resolva a falha antes de trocar de tela.');
+      return;
+    }
+    setScreenState(target);
+  }
   const scheme = override ?? (systemScheme === 'dark' ? 'dark' : 'light');
   const theme = getThemeColors(scheme);
   const wide = width >= 800;

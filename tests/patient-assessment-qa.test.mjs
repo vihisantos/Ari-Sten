@@ -20,6 +20,7 @@ test('QA navigation and fixed-choice answers wait for successful persistence', (
   assert.match(ui, /await clearAssessmentAnswer\(db, sessionId, cursor, protocol\)/);
   assert.match(ui, /working.current \|\| !ready/);
   assert.match(ui, /validSelections\(question.id, selection\)/);
-  assert.match(ui, /Salvar campos digitados/);
+  assert.match(ui, /textQueue.enqueue\(answer/);
+  assert.match(ui, /Tentar salvar novamente/);
   assert.doesNotMatch(ui, /fetch\(/);
 });
