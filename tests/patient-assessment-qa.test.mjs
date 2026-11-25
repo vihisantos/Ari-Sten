@@ -16,9 +16,10 @@ test('patient-bound QA uses scoped snapshots and authenticated database', () => 
 });
 test('QA navigation and fixed-choice answers wait for successful persistence', () => {
   assert.match(ui, /await saveAssessmentCursor\(db, sessionId, target, protocol\);[\s\S]*?setCursor\(target\)/);
-  assert.match(ui, /await saveAssessmentAnswer\(db, sessionId, cursor, protocol, 'answered', selection\)/);
+  assert.match(ui, /await saveAssessmentAnswer\(db, sessionId, cursor, protocol, 'answered', encodeSocioAnswer\(answer\)\)/);
   assert.match(ui, /await clearAssessmentAnswer\(db, sessionId, cursor, protocol\)/);
   assert.match(ui, /working.current \|\| !ready/);
   assert.match(ui, /validSelections\(question.id, selection\)/);
-  assert.doesNotMatch(ui, /TextInput|fetch\(/);
+  assert.match(ui, /Salvar campos digitados/);
+  assert.doesNotMatch(ui, /fetch\(/);
 });
