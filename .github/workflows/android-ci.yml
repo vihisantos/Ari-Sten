@@ -27,8 +27,6 @@ jobs:
           cache: 'npm'
       - name: Install dependencies (locked)
         run: npm ci --no-audit --no-fund
-      - name: Report dependency advisories (temporary review)
-        run: npm audit --json || true
       - name: Expo SDK dependency compatibility
         run: npx expo install --check
       - name: TypeScript
