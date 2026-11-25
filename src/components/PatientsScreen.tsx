@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { createPatient, getDatabase, listPatients, type Patient } from '../db/patients';
+import { PatientAssessmentScreen } from './PatientAssessmentScreen';
 import { getThemeColors, type ColorScheme } from '../theme/colors';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -19,6 +20,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 export function PatientsScreen({ scheme }: { scheme: ColorScheme }) {
   const theme = getThemeColors(scheme);
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [search, setSearch] = useState('');
   const [state, setState] = useState<LoadState>('loading');
   const [message, setMessage] = useState<string | null>(null);
@@ -83,13 +85,15 @@ export function PatientsScreen({ scheme }: { scheme: ColorScheme }) {
     buttonText: { color: theme.primaryText, fontWeight: '700' },
   });
 
+  if (selectedPatient) return <PatientAssessmentScreen key={selectedPatient.id} patient={selectedPatient} scheme={scheme} onBack={() => setSelectedPatient(null)} />;
+
   return <>
     <Text style={styles.title}>Pacientes</Text>
     <Text style={styles.subtitle}>Consulta de registros armazenados somente neste dispositivo.</Text>
     <View style={styles.warning}>
       <Text style={styles.warningTitle}>Modo de demonstração</Text>
       <Text style={styles.warningBody}>
-        Esta versão ainda não protege o banco com criptografia nem possui bloqueio de acesso e backup restaurável.
+        A proteção nativa do banco e o bloqueio de acesso ainda exigem validação no Android. Não há backup restaurável.
         Não registre dados reais de pacientes. Você pode criar registros fictícios para testar o aplicativo.
       </Text>
       <TouchableOpacity accessibilityRole="button"
@@ -129,6 +133,9 @@ export function PatientsScreen({ scheme }: { scheme: ColorScheme }) {
     {state === 'ready' ? matches.map(patient => <View key={patient.id} style={styles.card}>
       <Text style={styles.name}>{patient.fullName}</Text>
       <Text style={styles.meta}>{patient.birthDate ? 'Nascimento: ' + patient.birthDate : 'Data de nascimento não informada'}</Text>
+      <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => setSelectedPatient(patient)}>
+        <Text style={styles.buttonText}>Avaliações do paciente</Text>
+      </TouchableOpacity>
     </View>) : null}
   </>;
 }
