@@ -9,7 +9,8 @@ const docs = readFileSync(new URL('../docs/LOCAL_DATABASE.md', import.meta.url),
 
 test('patient model is offline and uses bound SQL parameters', () => {
   assert.match(source, /expo-sqlite/);
-  assert.match(source, /openDatabaseAsync\(DATABASE_NAME\)/);
+  assert.match(source, /open: openNativeEncryptedDatabase/);
+  assert.doesNotMatch(source, /openDatabaseAsync/);
   assert.match(source, /runAsync\(\s*'INSERT INTO patients[^']*\?[^']*'/);
   assert.match(source, /DELETE FROM patients WHERE id = \?/);
   assert.match(source, /withTransactionAsync/);
@@ -37,7 +38,7 @@ test('SQLite migration creates indexed patients table and is idempotent', () => 
 });
 
 test('sensitive clinical data are explicitly blocked pending encryption and backup', () => {
-  assert.match(docs, /não está criptografado/);
+  assert.match(docs, /validação nativa/);
   assert.match(docs, /não deve cadastrar pacientes reais/);
   assert.match(docs, /backup restaurável/);
 });

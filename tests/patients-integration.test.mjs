@@ -27,6 +27,6 @@ test('only synthetic demo patient creation is exposed during development', () =>
   assert.match(screen, /Modo de demonstração/);
   assert.match(screen, /Não registre dados reais de pacientes/);
   assert.match(screen, /Adicionar paciente fictício/);
-  assert.match(db, /SQLite is NOT encrypted yet/);
+  assert.match(db, /open: openNativeEncryptedDatabase/);
   assert.match(db, /WHERE id = \?/);
 });

@@ -38,7 +38,8 @@ test('keyed connection must query native capability before sqlite_master', async
 
 test('native SQLCipher readiness is not mistaken for completed encryption', () => {
   const patients = readFileSync(new URL('../src/db/patients.ts', import.meta.url), 'utf8');
-  assert.match(patients, /openDatabaseAsync\(DATABASE_NAME\)/);
+  assert.match(patients, /open: openNativeEncryptedDatabase/);
+  assert.doesNotMatch(patients, /openDatabaseAsync/);
   assert.doesNotMatch(patients, /PRAGMA key/);
 });
 
