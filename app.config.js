@@ -3,6 +3,8 @@
 // Production maintains original SQLCipher plugin. Expo Go demo uses bundled APIs.
 const original = require('./app.json').expo;
 const demo = process.env.EXPO_PUBLIC_ARI_DEMO === '1';
+const nativeQa = process.env.ARI_NATIVE_QA === '1';
+if (demo && nativeQa) throw new Error('Demo e homologação nativa são mutuamente exclusivas.');
 module.exports = {
   expo: demo
     ? {
@@ -15,5 +17,14 @@ module.exports = {
         plugins: [],
         extra: { ...(original.extra || {}), demoOnly: true },
       }
-    : original,
+    : nativeQa
+      ? {
+          ...original,
+          name: 'Ari Sten QA',
+          scheme: 'aristen-qa',
+          android: { ...(original.android || {}), package: 'com.vihisantos.aristen.qa' },
+          // Preserve all native plugins, including SQLCipher and SecureStore.
+          extra: { ...(original.extra || {}), qaOnly: true },
+        }
+      : original,
 };
