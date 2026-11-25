@@ -27,6 +27,11 @@ jobs:
           cache: 'npm'
       - name: Install dependencies (locked)
         run: npm ci --no-audit --no-fund
+      - name: Resolve native security packages (temporary branch only)
+        run: npx expo install expo-secure-store expo-local-authentication expo-crypto expo-file-system --npm
+      - name: Export generated manifests
+        run: |
+          node -e 'const fs=require("node:fs"); for(const file of ["package.json","package-lock.json"]){const data=fs.readFileSync(file).toString("base64");console.log("MANIFEST_BEGIN "+file+" "+data.length);for(let i=0;i<data.length;i+=4000)console.log("MANIFEST_CHUNK "+file+" "+i+" "+data.slice(i,i+4000));console.log("MANIFEST_END "+file)}'
       - name: Expo SDK dependency compatibility
         run: npx expo install --check
       - name: TypeScript
