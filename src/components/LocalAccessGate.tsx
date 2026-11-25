@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { activateDatabase, revokeDatabase } from '../db/patients';
 import { createLocalSession } from '../security/local-session';
 import { authenticateWithAndroid } from '../security/native-authentication';
 import { authenticateInForeground, revokeOnBackground } from '../security/foreground-authentication';
 
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 
-/** UI gate only: database encryption, restore and native lifecycle tests remain required. */
+/** Authenticated UI and database lifetime; native validation and restore remain required. */
 export function LocalAccessGate({ children }: { children: ReactNode }) {
   const authenticating = useRef(false);
   const mounted = useRef(false);
@@ -30,15 +31,20 @@ export function LocalAccessGate({ children }: { children: ReactNode }) {
     const subscription = AppState.addEventListener('change', state => {
       if (state !== 'active') {
         revokeOnBackground(session, authenticating.current);
+        revokeDatabase();
         setUnlocked(false);
       }
     });
     const interval = setInterval(() => {
-      if (!session.isUnlocked()) setUnlocked(false);
+      if (!session.isUnlocked()) {
+        revokeDatabase();
+        setUnlocked(false);
+      }
     }, 500);
     return () => {
       mounted.current = false;
       session.lock();
+      revokeDatabase();
       subscription.remove();
       clearInterval(interval);
     };
@@ -52,10 +58,18 @@ export function LocalAccessGate({ children }: { children: ReactNode }) {
     try {
       const accepted = await session.unlock();
       if (!mounted.current) return;
-      const allowed = accepted && AppState.currentState === 'active' && session.isUnlocked();
-      if (!allowed) session.lock();
-      setUnlocked(allowed);
-      if (!allowed) setMessage('Não foi possível desbloquear. Confira o bloqueio de tela do Android e tente novamente.');
+      const authorized = () => mounted.current && AppState.currentState === 'active' && session.isUnlocked();
+      if (!accepted || !authorized()) throw new Error('Autenticação indisponível.');
+      await activateDatabase(authorized);
+      if (!authorized()) throw new Error('Sessão revogada.');
+      setUnlocked(true);
+    } catch {
+      session.lock();
+      revokeDatabase();
+      if (mounted.current) {
+        setUnlocked(false);
+        setMessage('Não foi possível desbloquear o armazenamento seguro. Confira o bloqueio do Android e tente novamente.');
+      }
     } finally {
       authenticating.current = false;
       if (mounted.current) setBusy(false);
@@ -63,7 +77,10 @@ export function LocalAccessGate({ children }: { children: ReactNode }) {
   }
 
   function activity() {
-    if (!session.recordActivity()) setUnlocked(false);
+    if (!session.recordActivity()) {
+      revokeDatabase();
+      setUnlocked(false);
+    }
   }
 
   if (unlocked) return <View style={styles.content} onTouchStart={activity} onTouchMove={activity} onTouchEnd={activity}>{children}</View>;

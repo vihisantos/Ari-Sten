@@ -1,11 +1,9 @@
-import * as SQLite from 'expo-sqlite';
+import type * as SQLite from 'expo-sqlite';
+import { openNativeEncryptedDatabase } from '../security/native-encrypted-storage';
+import { createAuthenticatedDatabase } from '../security/authenticated-database';
 
-/**
- * Local database foundation. SQLite is NOT encrypted yet. Do not put real
- * patient data into this app until access control, encryption and backup
- * restoration are implemented and tested.
- */
-const DATABASE_NAME = 'ari-sten.db';
+/** Clinical storage uses an authenticated SQLCipher connection. Native validation
+ * and a restorable backup remain mandatory before recording real patients. */
 const SCHEMA_VERSION = 3;
 
 export interface Patient {
@@ -122,26 +120,20 @@ export async function migrateDatabase(db: SQLite.SQLiteDatabase): Promise<void> 
   });
 }
 
-let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
+const clinicalDatabase = createAuthenticatedDatabase({
+  open: openNativeEncryptedDatabase,
+  migrate: migrateDatabase,
+  close: db => db.closeAsync(),
+});
 
-/** One initialized handle per process; reset after a failed initialization. */
+export function activateDatabase(checkSession: () => boolean): Promise<void> {
+  return clinicalDatabase.activate(checkSession);
+}
+export function revokeDatabase(): void {
+  clinicalDatabase.revoke();
+}
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
-  if (!databasePromise) {
-    databasePromise = (async () => {
-      const db = await SQLite.openDatabaseAsync(DATABASE_NAME);
-      try {
-        await migrateDatabase(db);
-        return db;
-      } catch (error) {
-        await db.closeAsync();
-        throw error;
-      }
-    })().catch((error: unknown) => {
-      databasePromise = null;
-      throw error;
-    });
-  }
-  return databasePromise;
+  return clinicalDatabase.get();
 }
 
 export async function listPatients(db: SQLite.SQLiteDatabase): Promise<Patient[]> {
