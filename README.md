@@ -16,41 +16,42 @@ Aplicativo para tablet e dispositivos móveis, desenvolvido para apoiar um profe
 
 ## Sobre o projeto
 
-O **Ari Sten** foi pensado para substituir formulários manuais por um fluxo digital de avaliação, sem exigir conexão com a internet durante o atendimento. O projeto é destinado inicialmente a **um único profissional**, que terá acesso exclusivo aos registros dos pacientes.
+O **Ari Sten** foi pensado para substituir formulários manuais por um fluxo digital de avaliação, com armazenamento local e sem depender de conexão com a internet durante o atendimento. O projeto é destinado inicialmente a **um único profissional**.
 
-A experiência planejada permite iniciar uma avaliação completa, ir diretamente a um módulo ou pergunta, voltar para corrigir respostas e retomar de onde parou. O questionário será implementado com base no documento de avaliação fornecido pelo professor.
+A experiência em desenvolvimento combina navegação sequencial e acesso direto a módulos e perguntas, com retomada da avaliação e salvamento das respostas no dispositivo.
 
-> **Estado atual:** a interface de navegação e a identidade visual já têm uma implementação inicial. **O cadastro real de pacientes, as respostas clínicas, a persistência local, a criptografia e os backups ainda não estão implementados.** Não use esta versão para registrar dados reais de pacientes.
+> **Estado atual:** a interface para tablet e celular, a navegação entre módulos, as prévias de instrumentos, o cadastro demonstrativo de pacientes e a base de persistência SQLite já possuem implementação. O fluxo de avaliações e o autosave contam com testes automatizados. Entretanto, **o uso clínico real ainda não está liberado**: a validação nativa da autenticação e da criptografia, além da exportação e restauração de backups protegidos, permanece pendente. Utilize somente dados fictícios.
 
 ## Interface
 
 A navegação atual inclui:
 
-| Área | O que oferece nesta fase |
+| Área | Estado atual |
 | --- | --- |
-| **Início** | Visão inicial e atalhos de navegação |
-| **Pacientes** | Tela preparatória para o cadastro e busca |
-| **Avaliações** | Apresentação do futuro fluxo clínico |
-| **Histórico** | Tela preparada para avaliações concluídas |
-| **Configurações** | Alternância entre tema claro e escuro |
+| **Início** | Tela inicial e atalhos de navegação |
+| **Pacientes** | Consulta e busca locais; cadastro demonstrativo com dados fictícios |
+| **Avaliações** | Navegação por módulos e prévias de instrumentos em implementação |
+| **Histórico** | Estrutura de navegação para avaliações |
+| **Configurações** | Preferências visuais e área de preparação para recursos adicionais |
 
 A interface se adapta à orientação e largura da tela: **navegação lateral em telas largas** e **cabeçalho com navegação inferior em telas mais estreitas**. O design acompanha os layouts de tablet do [Figma](https://www.figma.com/design/4kZcgGddvmlAF4rMJqZ1rh).
 
-## Tecnologias
+## Tecnologias e arquitetura
 
 - **React Native + Expo** para a aplicação móvel.
 - **TypeScript** para segurança de tipos.
-- **SQLite local** planejado para cadastros, avaliações e respostas.
-- **Arquivos JSON versionados** planejados para exportação e importação de dados.
-- **GitHub Actions** para instalação reproduzível, compatibilidade Expo, TypeScript, lint e testes.
+- **SQLite local (expo-sqlite)** para pacientes, sessões de avaliação, respostas e perfil do profissional.
+- **SQLCipher e autenticação local** como camada de proteção do armazenamento clínico, ainda aguardando validação nativa antes de qualquer uso real.
+- **Testes automatizados** para persistência, retomada de avaliações, autosave, interrupção do processo e regras de acesso.
+- **GitHub Actions** para instalação reproduzível, compatibilidade Expo, TypeScript, ESLint e testes.
 
-**Não há Supabase, API de prontuários ou sincronização remota** no escopo desta arquitetura.
+**Não há Supabase, API de prontuários ou sincronização remota** nesta arquitetura. Os registros permanecem no armazenamento privado do aplicativo.
 
-## Avaliações planejadas
+## Avaliações
 
-A ficha fornecida pelo professor está organizada inicialmente em 12 módulos: questionário sociodemográfico, MoCA, índice de Charlson, MNA, WHOQOL-OLD, SPPB, força de preensão palmar, Timed Up and Go, GDS, Lawton, escala de nove silhuetas e Katz. Os termos de consentimento terão fluxo separado.
+A ficha fornecida pelo professor está organizada em 12 módulos: questionário sociodemográfico, MoCA, índice de Charlson, MNA, WHOQOL-OLD, SPPB, força de preensão palmar, Timed Up and Go, GDS, Lawton, escala de nove silhuetas e Katz. Os termos de consentimento têm fluxo separado.
 
-A navegação e os cálculos dos instrumentos serão implementados e validados por etapas; **nenhum escore clínico automático está habilitado nesta versão**. Consulte [o fluxo de avaliações](./docs/ASSESSMENT_FLOW.md).
+Os módulos e instrumentos estão sendo implementados e validados por etapas. A navegação e a persistência da sessão já têm uma base implementada, mas **não considere todos os formulários, regras clínicas ou escores automáticos como concluídos**. Consulte [o fluxo de avaliações](./docs/ASSESSMENT_FLOW.md).
 
 ## Identidade visual
 
@@ -68,46 +69,50 @@ O PNG está configurado como imagem de primeiro plano do **ícone adaptativo And
 
 **Pré-requisitos:** Node.js 24 ou superior, npm e ambiente Android preparado (emulador ou dispositivo físico).
 
-```bash
+\`\`\`bash
 git clone https://github.com/vihisantos/Ari-Sten.git
 cd Ari-Sten
 npm ci
-npm run android
-```
-
-Para abrir o servidor Expo sem executar diretamente em um dispositivo:
-
-```bash
 npm start
-```
+\`\`\`
+
+Para executar diretamente em um dispositivo Android conectado ou emulador:
+
+\`\`\`bash
+npm run android
+\`\`\`
 
 Para verificar qualidade localmente:
 
-```bash
+\`\`\`bash
 npx expo install --check
 npm run typecheck
 npm run lint
 npm test
-```
+\`\`\`
 
-> Repositório privado: o clone exige uma conta GitHub com acesso. O build e a distribuição do APK instalável ainda serão configurados.
+O projeto também possui perfis EAS para builds Android de demonstração e QA (preview e native-qa), com geração de APK configurada. A geração e a validação do APK em dispositivo físico devem ser verificadas por build.
 
 ## Próximas etapas
 
-1. Validar visualmente a interface e a marca em tablet Android nas duas orientações.
-2. Implementar banco SQLite local, migrações e separação da camada de persistência.
-3. Implementar cadastro de pacientes e os formulários fiéis ao PDF, com autosave e retomada.
-4. Incluir mídia clínica, controle de acesso local, backup protegido, exportação e restauração.
-5. Validar o uso offline e gerar um APK para instalação; avaliar posteriormente a distribuição no iOS.
+1. Validar autenticação e SQLCipher em build nativo Android, incluindo bloqueio, retorno do segundo plano e ciclo de vida da chave.
+2. Concluir e validar os formulários e as regras de cada instrumento com o professor.
+3. Implementar backup criptografado, exportação e restauração atômica; testar recuperação em outro dispositivo.
+4. Validar o fluxo completo offline em tablet Android e gerar APKs de QA para homologação.
+5. Avaliar posteriormente a distribuição no iOS.
 
 ### Privacidade e segurança
 
-Informações de saúde são **dados pessoais sensíveis**. O projeto prevê dados armazenados localmente, acesso restrito e backups protegidos, mas essas garantias dependem da implementação e dos testes das próximas etapas. **Não envie dados reais de pacientes, fotos clínicas ou backups para o GitHub.**
+Informações de saúde são **dados pessoais sensíveis**. O aplicativo foi projetado para manter os registros localmente, sem sincronização remota, e já contém uma estrutura de autenticação e armazenamento SQLCipher. Isso, por si só, **não comprova a segurança do fluxo em dispositivos reais**. A validação nativa, os backups protegidos e os testes de restauração ainda são requisitos pendentes.
+
+**Não registre dados reais de pacientes nesta versão.** Não envie prontuários, fotos clínicas, credenciais ou arquivos de backup para o GitHub.
 
 ## Documentação
 
 - [Arquitetura e decisões técnicas](./docs/ARCHITECTURE.md)
 - [Fluxo e módulos de avaliação](./docs/ASSESSMENT_FLOW.md)
+- [Banco de dados local e estado de segurança](./docs/LOCAL_DATABASE.md)
+- [Formato e requisitos de backup](./docs/BACKUP_FORMAT.md)
 - [Identidade visual](./docs/BRANDING.md)
 - [Preparação Android](./docs/ANDROID_SETUP.md)
 
