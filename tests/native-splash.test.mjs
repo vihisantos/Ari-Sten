@@ -20,7 +20,7 @@ test('official splash config plugin uses original logo and brand color', () => {
   assert.equal(plugin[1].resizeMode, 'contain');
   assert.equal(plugin[1].imageWidth, 200);
   assert.deepEqual(plugin[1].dark, { image, backgroundColor: '#003A4A' });
-  assert.equal(dependency.dependencies['expo-splash-screen'], '~58.0.14');
+  assert.equal(dependency.dependencies['expo-splash-screen'], '~58.0.15');
   assert.equal(app.splash, undefined);
   assert.equal(app.ios.splash, undefined);
   assert.equal(app.android.splash, undefined);
