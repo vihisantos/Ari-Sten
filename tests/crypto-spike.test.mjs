@@ -97,3 +97,21 @@ test('rejects passwords larger than the bounded UTF-8 input size', async () => {
     /1024 UTF-8 bytes/,
   );
 });
+
+test('matches the Argon2id v1.3 test vector from RFC 9106 section 5.3', () => {
+  const actual = crypto.argon2Sync('argon2id', {
+    message: Buffer.alloc(32, 1),
+    nonce: Buffer.alloc(16, 2),
+    parallelism: 4,
+    tagLength: 32,
+    memory: 32,
+    passes: 3,
+    secret: Buffer.alloc(8, 3),
+    associatedData: Buffer.alloc(12, 4),
+  });
+
+  assert.equal(
+    actual.toString('hex'),
+    '0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659',
+  );
+});
