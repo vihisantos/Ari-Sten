@@ -38,7 +38,7 @@ A tela executa pelo RNQC nativo:
 
 ## Nota de segurança — GHSA-wrf3-fwx3-8jrv
 
-O advisory descreve truncamento silencioso de material secreto no primeiro byte NUL. O teste Node é apenas regressão de contrato; a tela QA agora exercita o provider RNQC em runtime. A pesquisa pública encontrou referências comunitárias que associam o problema à linha 0.x, enquanto este spike usa 1.1.11 (linha 1.x). Ainda assim, não foi possível confirmar a faixa afetada e a versão corrigida diretamente no registro oficial do advisory. Portanto, a versão 1.1.11 não é declarada formalmente corrigida por inferência: manter a confirmação upstream como bloqueio de segurança e anexar a evidência da execução nativa NUL.
+O advisory descreve truncamento silencioso de material secreto no primeiro byte NUL. Inspecionei diretamente a tag upstream v1.1.11: `argon2.ts` converte `message`, `secret` e `associatedData` com `binaryLikeToArrayBuffer`; para strings UTF-8, `HybridUtils.cpp` copia os bytes usando `utf8Str.size()`; e `HybridArgon2.cpp` entrega ao Argon2 o ponteiro acompanhado do tamanho explícito do buffer. Esse caminho de bytes com comprimento explícito evita depender de terminador NUL e é evidência de código de que a implementação 1.1.11 trata esse limite corretamente. Não encontrei metadados oficiais suficientes para declarar aqui a faixa exata do advisory; portanto, não faço afirmação sobre todas as versões afetadas. A execução do probe nativo com NUL continua obrigatória em Android e iOS físicos.
 
 ## Critérios de aprovação
 
