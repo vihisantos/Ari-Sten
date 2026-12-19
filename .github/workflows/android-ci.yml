@@ -35,3 +35,30 @@ jobs:
         run: npm run lint
       - name: Tests
         run: npm test
+
+  native-android-spike:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'spike/')
+    name: native-android-spike
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Generate native QA Android project
+        run: ARI_NATIVE_QA=1 npx expo prebuild --platform android --no-install
+      - name: Compile Android development build
+        working-directory: android
+        run: ./gradlew :app:assembleDebug --no-daemon
