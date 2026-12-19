@@ -27,7 +27,7 @@ Os testes de Node usam 8 MiB e uma passagem apenas para reduzir tempo; portanto,
 2. iOS development build compila com os mesmos módulos.
 3. Round-trip nativo, senha incorreta, ciphertext/tag/AAD alterados, truncamento, cabeçalho inválido e interrupção falham de modo seguro.
 4. Verificar consumo de memória, tempo de derivação, responsividade e limpeza de chaves em Android/iOS.
-5. Confirmar vetores conhecidos Argon2id/AES-GCM e revisar o formato com segurança.
+5. Confirmar vetores conhecidos Argon2id/AES-GCM e revisar o formato com segurança. O teste Node inclui o vetor oficial Argon2id v1.3 da seção 5.3 do RFC 9106: https://www.rfc-editor.org/rfc/rfc9106#section-5.3.
 6. Nenhuma alteração na inicialização do banco nem migração de dados antigos nesta fase.
 
 ## Bloqueios mantidos
