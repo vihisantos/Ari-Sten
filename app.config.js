@@ -23,6 +23,7 @@ module.exports = {
           name: 'Ari Sten QA',
           scheme: 'aristen-qa',
           android: { ...(original.android || {}), package: 'com.vihisantos.aristen.qa' },
+          ios: { ...(original.ios || {}), bundleIdentifier: 'com.vihisantos.aristen.qa' },
           // Preserve SQLCipher/SecureStore and load the crypto spike only in native QA.
           plugins: [...(original.plugins || []), 'react-native-quick-crypto'],
           extra: { ...(original.extra || {}), qaOnly: true },
