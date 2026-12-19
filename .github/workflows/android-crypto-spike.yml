@@ -1,10 +1,10 @@
 name: Android Crypto Spike
-
 on:
   pull_request:
     paths:
       - 'app.config.js'
       - 'app.json'
+      - 'react-native.config.js'
       - 'package.json'
       - 'package-lock.json'
       - 'src/backup/crypto-spike*'
@@ -13,40 +13,52 @@ on:
       - 'docs/BACKUP_CRYPTO_SPIKE.md'
       - '.github/workflows/android-crypto-spike.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   native-android:
     name: native-android
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: 'npm'
-      - name: Set up Java
-        uses: actions/setup-java@v4
+          cache: npm
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-      - name: Expo SDK dependency compatibility
-        run: npx expo install --check
-      - name: TypeScript
-        run: npm run typecheck
-      - name: ESLint
-        run: npm run lint
-      - name: Tests
-        run: npm test
-      - name: Generate native QA Android project
-        run: ARI_NATIVE_QA=1 npx expo prebuild --platform android --no-install
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo install --check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Verify production autolinking excludes crypto spike
+        run: node -e "const c=require('./react-native.config.js'); for (const n of ['react-native-quick-crypto','react-native-nitro-modules','react-native-quick-base64']) { if (c.dependencies[n]?.platforms?.android !== null || c.dependencies[n]?.platforms?.ios !== null) process.exit(1) }"
+      - run: ARI_NATIVE_QA=1 npx expo prebuild --platform android --no-install
       - name: Compile Android development build
         working-directory: android
         run: ./gradlew :app:assembleDebug --no-daemon
+  native-ios:
+    name: native-ios
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo install --check
+      - name: Verify production autolinking excludes crypto spike
+        run: node -e "const c=require('./react-native.config.js'); for (const n of ['react-native-quick-crypto','react-native-nitro-modules','react-native-quick-base64']) { if (c.dependencies[n]?.platforms?.android !== null || c.dependencies[n]?.platforms?.ios !== null) process.exit(1) }"
+      - run: ARI_NATIVE_QA=1 npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods
+        working-directory: ios
+        run: pod install
+      - name: Compile iOS Simulator development build
+        working-directory: ios
+        run: xcodebuild -workspace AriStenQA.xcworkspace -scheme AriStenQA -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
