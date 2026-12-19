@@ -4,10 +4,12 @@ on:
     paths:
       - 'app.config.js'
       - 'app.json'
+      - 'index.js'
       - 'react-native.config.js'
       - 'package.json'
       - 'package-lock.json'
       - 'src/backup/crypto-spike*'
+      - 'src/backup/CryptoProbeApp.tsx'
       - 'tests/crypto-spike.test.mjs'
       - 'tests/native-qa-build.test.mjs'
       - 'docs/BACKUP_CRYPTO_SPIKE.md'
@@ -15,6 +17,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Only this workflow bundles the standalone native QA screen.
+env:
+  EXPO_PUBLIC_ARI_NATIVE_QA: '1'
 jobs:
   native-android:
     name: native-android
