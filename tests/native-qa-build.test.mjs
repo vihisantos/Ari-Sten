@@ -31,7 +31,9 @@ test('native QA produces an internal APK with native plugins and separate identi
   assert.deepEqual(native.plugins.find(p => Array.isArray(p) && p[0] === 'expo-sqlite'), ['expo-sqlite', { useSQLCipher: true }]);
   assert.ok(native.plugins.some(p => Array.isArray(p) && p[0] === 'expo-secure-store'));
   assert.equal(native.slug, production.slug);
-  const prodAutolink = require('../react-native.config.js');
+  const prodAutolink = JSON.parse(execFileSync(process.execPath, ['-e', "console.log(JSON.stringify(require('./react-native.config.js')))"], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, ARI_NATIVE_QA: '0' },
+  }));
   for (const name of ['react-native-quick-crypto', 'react-native-nitro-modules', 'react-native-quick-base64']) {
     assert.equal(prodAutolink.dependencies[name].platforms.android, null);
     assert.equal(prodAutolink.dependencies[name].platforms.ios, null);
