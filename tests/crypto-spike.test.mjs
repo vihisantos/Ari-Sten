@@ -115,3 +115,12 @@ test('matches the Argon2id v1.3 test vector from RFC 9106 section 5.3', () => {
     '0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659',
   );
 });
+
+test('preserves password bytes after an embedded NUL byte', async () => {
+  const harness = createHarness();
+  const plaintext = Buffer.from('synthetic NUL boundary test');
+  const envelope = await harness.encryptProbe('prefix\0suffix', plaintext);
+
+  assert.deepEqual(await harness.decryptProbe('prefix\0suffix', envelope), plaintext);
+  await assert.rejects(harness.decryptProbe('prefix', envelope), /authentication failed/);
+});

@@ -21,11 +21,15 @@ A proposta inicial usa Argon2id v1.3, salt de 16 bytes, chave de 32 bytes, 64 Mi
 
 Os testes de Node usam 8 MiB e uma passagem apenas para reduzir tempo; portanto, não validam custo de KDF em dispositivos móveis. Os parâmetros finais precisam ser medidos em hardware real e documentados no formato versionado antes de qualquer adoção.
 
+## Nota de segurança do candidato
+
+O upstream publicou o advisory GHSA-wrf3-fwx3-8jrv sobre truncamento silencioso de material secreto no primeiro byte NUL. Por isso, o teste de contrato inclui uma senha com byte NUL embutido e verifica que ela não equivale ao prefixo anterior ao NUL. A versão estável fixada é 1.1.11; ainda assim, não consideramos o advisory encerrado apenas pela versão: a mesma prova precisa passar na implementação nativa Android/iOS e a faixa afetada/correção upstream deve ser confirmada antes de qualquer adoção em produção.
+
 ## Critérios de aprovação
 
 1. Android development build compila com RNQC + SQLCipher + SecureStore no mesmo binário.
 2. iOS development build compila com os mesmos módulos.
-3. Round-trip nativo, senha incorreta, ciphertext/tag/AAD alterados, truncamento, cabeçalho inválido e interrupção falham de modo seguro.
+3. Round-trip nativo, senha incorreta, senha com byte NUL, ciphertext/tag/AAD alterados, truncamento, cabeçalho inválido e interrupção falham de modo seguro.
 4. Verificar consumo de memória, tempo de derivação, responsividade e limpeza de chaves em Android/iOS.
 5. Confirmar vetores conhecidos Argon2id/AES-GCM e revisar o formato com segurança. O teste Node inclui o vetor oficial Argon2id v1.3 da seção 5.3 do RFC 9106: https://www.rfc-editor.org/rfc/rfc9106#section-5.3.
 6. Nenhuma alteração na inicialização do banco nem migração de dados antigos nesta fase.
