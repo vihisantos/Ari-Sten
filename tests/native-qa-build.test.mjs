@@ -21,6 +21,8 @@ test('native QA produces an internal APK with native plugins and separate identi
   const production = config('0', '0');
   assert.equal(native.android.package, 'com.vihisantos.aristen.qa');
   assert.notEqual(native.android.package, production.android.package);
+  assert.equal(native.ios.bundleIdentifier, 'com.vihisantos.aristen.qa');
+  assert.notEqual(native.ios.bundleIdentifier, production.ios.bundleIdentifier);
   assert.equal(native.android.allowBackup, false);
   assert.equal(native.extra.qaOnly, true);
   assert.deepEqual(native.plugins.filter(p => p !== 'react-native-quick-crypto'), production.plugins);
