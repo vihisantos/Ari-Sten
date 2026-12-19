@@ -17,10 +17,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: android-crypto-spike-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   native-android:
     name: native-android
