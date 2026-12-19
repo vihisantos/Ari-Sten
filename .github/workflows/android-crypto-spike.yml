@@ -72,6 +72,13 @@ jobs:
             echo "Foojay plugin resolution failed; retrying in $((attempt * 15)) seconds (attempt $attempt/3)."
             sleep $((attempt * 15))
           done
+      - name: Upload Android QA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ari-sten-native-qa-android
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
   native-ios:
     name: native-ios
     runs-on: macos-26
@@ -92,4 +99,11 @@ jobs:
         run: pod install
       - name: Compile iOS Simulator development build
         working-directory: ios
-        run: xcodebuild -workspace AriStenQA.xcworkspace -scheme AriStenQA -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -workspace AriStenQA.xcworkspace -scheme AriStenQA -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Upload iOS Simulator QA app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ari-sten-native-qa-ios-simulator
+          path: ios/build/DerivedData/Build/Products/Debug-iphonesimulator/AriStenQA.app
+          if-no-files-found: error
+          retention-days: 7
