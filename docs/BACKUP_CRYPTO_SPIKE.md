@@ -17,7 +17,7 @@ O adaptador não é importado pelo App.tsx, não abre o banco clínico, não esc
 
 ## Parâmetros experimentais
 
-A proposta inicial usa Argon2id v1.3, salt de 16 bytes, chave de 32 bytes, 64 MiB de memória, 3 passagens e paralelismo 1. AES-256-GCM usa nonce de 12 bytes e tag de 16 bytes. O cabeçalho canônico é autenticado como AAD. O payload de teste é limitado a 1 MiB.
+A proposta inicial usa Argon2id v1.3, salt de 16 bytes, chave de 32 bytes, 64 MiB de memória, 3 passagens e paralelismo 4 (perfil alinhado à segunda recomendação do RFC 9106). AES-256-GCM usa nonce de 12 bytes e tag de 16 bytes. O cabeçalho canônico é autenticado como AAD. O payload de teste é limitado a 1 MiB.
 
 Os testes de Node usam 8 MiB e uma passagem apenas para reduzir tempo; portanto, não validam custo de KDF em dispositivos móveis. Os parâmetros finais precisam ser medidos em hardware real e documentados no formato versionado antes de qualquer adoção.
 
