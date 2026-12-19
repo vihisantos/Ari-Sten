@@ -15,7 +15,7 @@
 
 ## Estado do projeto
 
-- Expo SDK 58 e React Native 0.88.1.
+- Expo SDK 58 e React Native 0.88.2.
 - `expo-crypto ~58.0.9` já está instalado.
 - A documentação oficial do SDK 58 descreve AES-GCM, chave AES e geração nativa de bytes aleatórios em Android/iOS.
 - A API documentada de `expo-crypto` não apresenta uma KDF de senha como PBKDF2 ou Argon2id. Portanto, AES-GCM sozinho não resolve o requisito de senha portátil.
@@ -51,4 +51,3 @@
 - react-native-libsodium: https://github.com/serenity-kit/react-native-libsodium
 - react-native-quick-crypto: https://github.com/margelo/react-native-quick-crypto
 - libsodium password hashing: https://doc.libsodium.org/password_hashing/
-
