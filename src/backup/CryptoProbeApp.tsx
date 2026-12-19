@@ -44,7 +44,7 @@ export default function CryptoProbeApp() {
       try {
         envelope = await encryptCryptoProbe(NUL_PASSWORD, PAYLOAD);
         const plaintext = await decryptCryptoProbe(NUL_PASSWORD, envelope);
-        const matches = plaintext.equals(PAYLOAD);
+        const matches = plaintext.length === PAYLOAD.length && plaintext.every((byte, index) => byte === PAYLOAD[index]);
         plaintext.fill(0);
         if (!matches) throw new Error('Payload divergente no round-trip.');
         record('Argon2id + AES-256-GCM', 'passed', 'Round-trip nativo com payload sintético.');
