@@ -42,8 +42,8 @@ O advisory descreve truncamento silencioso de material secreto no primeiro byte 
 
 ## Critérios de aprovação
 
-1. [ ] Android development build compila com RNQC + SQLCipher + SecureStore (CI da tela QA atual em andamento).
-2. [ ] iOS Simulator development build compila com os mesmos módulos (CI da tela QA atual aguardando runner).
+1. [x] Android development build compila com RNQC + SQLCipher + SecureStore (Android Crypto Spike #20).
+2. [x] iOS Simulator development build compila com os mesmos módulos (Android Crypto Spike #20).
 3. [ ] Execução nativa Android/iOS: round-trip, senha incorreta, byte NUL, ciphertext/tag/AAD adulterados, truncamento, cabeçalho inválido e interrupção devem falhar de modo seguro. O probe atual cobre round-trip, NUL e tag; os demais casos precisam de cobertura nativa adicional.
 4. [ ] Medir memória, tempo, responsividade e limpeza de chaves em Android/iOS reais.
 5. [ ] Confirmar vetores conhecidos Argon2id/AES-GCM no provider nativo. O teste Node inclui RFC 9106 §5.3, mas não substitui o vetor nativo: https://www.rfc-editor.org/rfc/rfc9106#section-5.3.
