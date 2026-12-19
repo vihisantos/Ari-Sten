@@ -4,7 +4,7 @@
 
 ## Hipótese em teste
 
-Avaliar react-native-quick-crypto (RNQC) 1.1.10 com React Native 0.88.2, Nitro Modules 0.36.1 e react-native-quick-base64 3.0.3. A biblioteca documenta bindings nativos e suporte a Argon2id, AES-GCM e development builds Expo. O plugin Expo é incluído somente na variante native-qa, preservando a configuração de produção até a avaliação terminar.
+Avaliar react-native-quick-crypto (RNQC) 1.1.11 com React Native 0.88.2, Nitro Modules 0.36.5 e react-native-quick-base64 3.0.3. A biblioteca documenta bindings nativos e suporte a Argon2id, AES-GCM e development builds Expo. O plugin Expo é incluído somente na variante native-qa, preservando a configuração de produção até a avaliação terminar.
 
 ## Implementação isolada
 
@@ -17,7 +17,7 @@ O adaptador não é importado pelo App.tsx, não abre o banco clínico, não esc
 
 ## Parâmetros experimentais
 
-A proposta inicial usa Argon2id v1.3, salt de 16 bytes, chave de 32 bytes, 64 MiB de memória, 3 passagens e paralelismo 4 (perfil alinhado à segunda recomendação do RFC 9106). AES-256-GCM usa nonce de 12 bytes e tag de 16 bytes. O cabeçalho canônico é autenticado como AAD. O payload de teste é limitado a 1 MiB.
+A proposta inicial usa Argon2id v1.3, salt de 16 bytes, chave de 32 bytes, 64 MiB de memória, 3 passagens e paralelismo 4. AES-256-GCM usa nonce de 12 bytes e tag de 16 bytes. O cabeçalho canônico é autenticado como AAD. O payload de teste é limitado a 1 MiB.
 
 Os testes de Node usam 8 MiB e uma passagem apenas para reduzir tempo; portanto, não validam custo de KDF em dispositivos móveis. Os parâmetros finais precisam ser medidos em hardware real e documentados no formato versionado antes de qualquer adoção.
 
