@@ -5,6 +5,7 @@
 ## Hipótese em teste
 
 Avaliar react-native-quick-crypto (RNQC) 1.1.11 com React Native 0.88.2, Nitro Modules 0.36.5 e react-native-quick-base64 3.0.3.
+**Compatibilidade da API Argon2:** o núcleo mantém um contrato neutro baseado em `message`/`nonce`/`memory`/`passes`/`tagLength` (compatível com Node.js). O adaptador nativo converte explicitamente para o contrato RNQC: `pass`/`salt`/`memoryCost`/`timeCost`/`hashLength`. Nunca passar diretamente o objeto Node para `QuickCrypto.argon2`. O teste automatizado verifica esse mapeamento.
 
 ## Isolamento
 
