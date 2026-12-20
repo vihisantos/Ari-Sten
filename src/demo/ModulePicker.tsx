@@ -81,12 +81,7 @@ export function ModulePicker({
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, moduleProgress[choice.id] ?? 0))}%` }]} />
         </View>
-        <View style={styles.cardFooter}>
-          <Text style={styles.pages}>{choice.pages}</Text>
-          <Text style={styles.start}>Começar aqui</Text>
-        </View>
-        <Ionicons name="chevron-forward-outline" size={18} color={theme.primary}
-          importantForAccessibility="no" />
+
       </TouchableOpacity>)}
     </View>
 
@@ -145,9 +140,6 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
     progressPercent: { color: theme.primary, fontSize: 10, fontWeight: '800' },
     progressTrack: { height: 6, borderRadius: 6, overflow: 'hidden', backgroundColor: theme.background },
     progressFill: { height: '100%', borderRadius: 6, backgroundColor: theme.primary },
-    cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-    pages: { color: theme.textSecondary, fontSize: 9, fontWeight: '700' },
-    start: { color: theme.primary, fontSize: 10, fontWeight: '800' },
     note: { color: theme.textSecondary, fontSize: 13, lineHeight: 20 },
   });
 }
