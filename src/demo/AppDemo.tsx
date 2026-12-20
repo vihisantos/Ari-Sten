@@ -337,7 +337,7 @@ function Content({
   if (screen === 'inicio') {
     return <>
       <Text style={styles.heading}>Início</Text>
-      <Text style={styles.description}>Gerencie pacientes, organize avaliações e acompanhe a evolução em um só lugar.</Text>
+      <Text style={styles.description}>Organize as etapas da avaliação em uma interface simples e objetiva.</Text>
       <WelcomeHero scheme={scheme} onStart={onNewPatient} />
       <Text style={styles.kicker}>ACESSO RÁPIDO</Text>
       <View style={styles.quickLinks}>
@@ -350,7 +350,7 @@ function Content({
   if (screen === 'pacientes') {
     return <>
       <Text style={styles.heading}>Pacientes</Text>
-      <Text style={styles.description}>Cadastre e consulte os pacientes acompanhados.</Text>
+      <Text style={styles.description}>Cadastre pacientes e organize as avaliações durante esta sessão.</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Novo paciente" onPress={onNewPatient} style={styles.button}>
         <Ionicons name="add" size={20} color={theme.primaryText} />
         <Text style={styles.buttonText}>Novo paciente</Text>
@@ -366,7 +366,7 @@ function Content({
             <Text style={styles.recordName}>{patient.name}</Text>
             <Text style={styles.meta}>{patient.draft
               ? 'Rascunho • os dados aparecem no cartão do paciente enquanto são preenchidos.'
-              : 'Cadastro sociodemográfico concluído.'}</Text>
+              : 'Cadastro concluído nesta sessão.'}</Text>
             <Text style={styles.stageChip}>
               {patient.draft ? 'CARTÃO ATUALIZANDO'
                 : assessmentDone && currentPatient?.id === patient.id
@@ -416,7 +416,7 @@ function Content({
           <Text style={styles.stageChip}>AVALIAÇÃO CONCLUÍDA</Text>
           <Text style={styles.title}>Tudo pronto por aqui</Text>
           <Text style={styles.paragraph}>
-            Os termos foram confirmados para {currentPatient?.name ?? 'o paciente'}. O histórico registra a conclusão.
+            A etapa foi concluída para {currentPatient?.name ?? 'o paciente'}. O registro permanece disponível durante esta sessão.
           </Text>
           <TouchableOpacity accessibilityRole="button" onPress={onRestartAssessment} style={styles.button}>
             <Ionicons name="refresh-outline" size={19} color={theme.primaryText} />
@@ -427,13 +427,13 @@ function Content({
     }
     if (!inProgress) {
       return <>
-        <Text style={styles.stageChip}>AVALIAÇÕES • NENHUM REGISTRO REAL</Text>
+        <Text style={styles.stageChip}>AVALIAÇÕES • SESSÃO ATUAL</Text>
         <View style={styles.card}>
           <Text style={styles.title}>Nenhuma avaliação em andamento</Text>
           <Text style={styles.paragraph}>
             {currentPatient
               ? `O cadastro de ${currentPatient.name} está pronto. Escolha por qual módulo a avaliação deve começar.`
-              : 'Cadastre um paciente para começar a avaliação.'}
+              : 'Cadastre um paciente para iniciar uma avaliação nesta sessão.'}
           </Text>
           <TouchableOpacity accessibilityRole="button"
             onPress={currentPatient ? onOpenModulePicker : onNewPatient} style={styles.button}>
@@ -481,10 +481,10 @@ function Content({
   if (screen === 'historico') {
     return <>
       <Text style={styles.heading}>Histórico</Text>
-      <Text style={styles.description}>Acompanhe o andamento e consulte o histórico das avaliações.</Text>
+      <Text style={styles.description}>Consulte as atividades registradas durante esta sessão.</Text>
       {history.length === 0 ? <View style={styles.card}>
         <Text style={styles.title}>Nenhuma atividade ainda</Text>
-        <Text style={styles.paragraph}>Cadastre um paciente para registrar o início da avaliação aqui.</Text>
+        <Text style={styles.paragraph}>As atividades desta sessão aparecerão aqui.</Text>
       </View> : null}
       {history.map(entry => <View key={entry.id} style={styles.card}>
         <Text style={styles.recordName}>{entry.module}</Text>
@@ -520,12 +520,12 @@ function Content({
     </View>
     <View style={styles.card}>
       <Text style={styles.title}>Backup e restauração</Text>
-      <Text style={styles.paragraph}>A exportação e a restauração estarão disponíveis após a conclusão dos requisitos de segurança.</Text>
+      <Text style={styles.paragraph}>A exportação e a restauração ainda não estão disponíveis.</Text>
       <View style={styles.quickLinks}>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: true }} disabled
           style={[styles.secondaryButton, { opacity: 0.5 }]}>
           <Text style={styles.secondaryTitle}>Exportar backup (indisponível)</Text>
-          <Text style={styles.secondaryText}>Disponível em uma próxima atualização</Text>
+          <Text style={styles.secondaryText}>Indisponível no momento</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: true }} disabled
           style={[styles.secondaryButton, { opacity: 0.5 }]}>
