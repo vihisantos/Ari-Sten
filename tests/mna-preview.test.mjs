@@ -49,7 +49,7 @@ test('MNA is navigable using existing engine, but does not store any clinical an
 
 
 test('MNA triage uses automatic BMI score and the supplied 0–14 classification', () => {
-  assert.equal(scoreMnaBmi(60, 180), 1);
+  assert.equal(scoreMnaBmi(60, 170), 1);
   assert.equal(scoreMnaBmi(70, 180), 2);
   assert.equal(scoreMnaBmi(80, 180), 3);
   assert.equal(scoreMnaBmi(50, 180), 0);
