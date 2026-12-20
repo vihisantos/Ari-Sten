@@ -119,7 +119,7 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
     progressHeading: { color: theme.text, fontSize: 16, fontWeight: '800', marginBottom: -8 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
     card: {
-      width: wide ? '31.5%' : '48%',
+      width: wide ? '31%' : '47%',
       aspectRatio: 1,
       backgroundColor: theme.surface,
       borderWidth: 1,
