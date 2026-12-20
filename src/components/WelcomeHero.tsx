@@ -9,11 +9,10 @@ const brand = require('../../assets/branding/ari-sten-mark-original.png');
 interface WelcomeHeroProps {
   scheme: ColorScheme;
   onStart: () => void;
-  demo?: boolean;
 }
 
 /** Entry animation does not block accessibility or delay navigation. */
-export function WelcomeHero({ scheme, onStart, demo = false }: WelcomeHeroProps) {
+export function WelcomeHero({ scheme, onStart }: WelcomeHeroProps) {
   const theme = getThemeColors(scheme);
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(12)).current;
@@ -43,16 +42,14 @@ export function WelcomeHero({ scheme, onStart, demo = false }: WelcomeHeroProps)
     <View style={styles.brand}>
       <Image source={brand} style={styles.logo} resizeMode="contain" accessibilityLabel="Logotipo original Ari Sten" />
       <View>
-        <Text style={styles.eyebrow}>{demo ? 'PRÉVIA DE INTERFACE' : 'AVALIAÇÃO FISIOTERAPÊUTICA'}</Text>
+        <Text style={styles.eyebrow}>AVALIAÇÃO FISIOTERAPÊUTICA</Text>
         <Text style={styles.name}>Ari Sten</Text>
       </View>
     </View>
-    <Text style={styles.heading}>{demo ? 'Explore a experiência do aplicativo' : 'Bem-vindo, professor'}</Text>
-    <Text style={styles.caption}>{demo
-      ? 'Conheça as perguntas e as silhuetas com respostas fictícias. Sem dados clínicos.'
-      : 'Suas avaliações, organizadas em um só lugar e disponíveis offline.'}</Text>
+    <Text style={styles.heading}>Bem-vindo, professor</Text>
+    <Text style={styles.caption}>Suas avaliações, organizadas em um só lugar e disponíveis offline.</Text>
     <TouchableOpacity accessibilityRole="button" style={styles.action} onPress={onStart}>
-      <Text style={styles.actionText}>{demo ? 'Explorar demonstração' : 'Nova avaliação +'}</Text>
+      <Text style={styles.actionText}>Nova avaliação +</Text>
     </TouchableOpacity>
   </Animated.View>;
 }
