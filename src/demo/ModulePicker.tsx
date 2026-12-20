@@ -12,6 +12,7 @@ export function ModulePicker({
   onBack,
   resumeLabel,
   onResume,
+  moduleProgress = {},
 }: {
   scheme: ColorScheme;
   patientName?: string;
@@ -20,6 +21,7 @@ export function ModulePicker({
   /** Preenchido apenas quando existe avaliação em andamento nesta sessão. */
   resumeLabel?: string | null;
   onResume?: () => void;
+  moduleProgress?: Record<string, number>;
 }) {
   const { width } = useWindowDimensions();
   const wide = width >= 800;
@@ -52,9 +54,10 @@ export function ModulePicker({
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar ao cadastro"
       onPress={onBack} style={styles.back}>
       <Ionicons name="arrow-back" size={18} color={theme.primary} importantForAccessibility="no" />
-      <Text style={styles.backText}>Voltar ao cadastro</Text>
+      <Text style={styles.backText}>Voltar aos pacientes</Text>
     </TouchableOpacity>
 
+    <Text style={styles.progressHeading}>Progresso dos módulos deste paciente</Text>
     <View style={styles.grid}>
       {demoModuleChoices.map(choice => <TouchableOpacity
         key={choice.id}
@@ -71,6 +74,13 @@ export function ModulePicker({
         </View>
         <Text style={styles.cardTitle}>{choice.title}</Text>
         <Text style={styles.cardCaption}>{choice.caption}</Text>
+        <View style={styles.progressMeta}>
+          <Text style={styles.progressStatus}>{(moduleProgress[choice.id] ?? 0) >= 100 ? 'Concluído' : (moduleProgress[choice.id] ?? 0) > 0 ? 'Em andamento' : 'Não iniciado'}</Text>
+          <Text style={styles.progressPercent}>{Math.round(moduleProgress[choice.id] ?? 0)}%</Text>
+        </View>
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, moduleProgress[choice.id] ?? 0))}%` }]} />
+        </View>
         <View style={styles.cardFooter}>
           <Text style={styles.pages}>{choice.pages}</Text>
           <Text style={styles.start}>Começar aqui</Text>
@@ -106,16 +116,18 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
     resumeButtonText: { color: theme.primary, fontSize: 14, fontWeight: '800' },
     back: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', minHeight: 44 },
     backText: { color: theme.primary, fontSize: 14, fontWeight: '700' },
-    grid: { flexDirection: wide ? 'row' : 'column', flexWrap: wide ? 'wrap' : 'nowrap', gap: 14 },
+    progressHeading: { color: theme.text, fontSize: 16, fontWeight: '800', marginBottom: -8 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
     card: {
-      width: wide ? '48%' : '100%',
+      width: wide ? '31.5%' : '48%',
+      aspectRatio: 1,
       backgroundColor: theme.surface,
       borderWidth: 1,
       borderColor: theme.border,
       borderRadius: 18,
       padding: 17,
       gap: 9,
-      minHeight: wide ? 168 : 152,
+      minHeight: 0,
       shadowColor: '#000000',
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.08,
@@ -126,11 +138,16 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
     iconBubble: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.background,
       alignItems: 'center', justifyContent: 'center' },
     index: { color: theme.textSecondary, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-    cardTitle: { color: theme.text, fontSize: 17, fontWeight: '800' },
-    cardCaption: { color: theme.textSecondary, fontSize: 13, lineHeight: 19 },
-    cardFooter: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 'auto' },
+    cardTitle: { color: theme.text, fontSize: wide ? 16 : 14, fontWeight: '800' },
+    cardCaption: { color: theme.textSecondary, fontSize: 12, lineHeight: 17 },
+    progressMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' },
+    progressStatus: { color: theme.textSecondary, fontSize: 10, fontWeight: '700' },
+    progressPercent: { color: theme.primary, fontSize: 11, fontWeight: '800' },
+    progressTrack: { height: 6, borderRadius: 6, overflow: 'hidden', backgroundColor: theme.background },
+    progressFill: { height: '100%', borderRadius: 6, backgroundColor: theme.primary },
+    cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
     pages: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
-    start: { color: theme.primary, fontSize: 13, fontWeight: '800' },
+    start: { color: theme.primary, fontSize: 11, fontWeight: '800' },
     note: { color: theme.textSecondary, fontSize: 13, lineHeight: 20 },
   });
 }
