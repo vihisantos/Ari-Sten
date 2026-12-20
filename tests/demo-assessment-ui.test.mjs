@@ -43,8 +43,9 @@ test('questions and choices are read from the original catalogs without rewritin
   assert.match(assessment, /options: item\.options\.map\(option => option\.text\)/);
   assert.match(assessment, /label: `Q\.\$\{question\.number\} \$\{question\.question\}`/);
   assert.match(assessment, /options: question\.options/);
-  assert.match(assessment, /charlsonAgeGroups\.map\(group => group\.label\)/);
-  assert.match(assessment, /charlsonConditions\.map\(condition => condition\.label\)/);
+  assert.match(assessment, /reference: 'charlson'/);
+  assert.match(assessment, /ageFromBirthDate\(answers\['socio-q04'\]\)/);
+  assert.doesNotMatch(assessment, /charlsonAgeGroups\.map|charlsonConditions\.map/);
   assert.doesNotMatch(assessment, /\.sort\(|\.reverse\(/);
 });
 
@@ -129,7 +130,7 @@ test('no clinical score, interpretation or validation is invented', () => {
   assert.doesNotMatch(assessment, /calcScore|computeScore|calcular escore|clinicalScoringEnabled|\.points|\.weight/);
   assert.doesNotMatch(assessment, /diagnóstico|diagnostico/);
   assert.doesNotMatch(assessment, /Nenhuma pontuação ou interpretação clínica foi calculada/);
-  assert.match(assessment, /Nenhuma pontuação é calculada/);
+  assert.match(assessment, /reference: 'charlson'/);
   assert.match(assessment, /Nenhum escore é calculado/);
   assert.match(assessment, /Nenhuma resposta é solicitada/);
 });
