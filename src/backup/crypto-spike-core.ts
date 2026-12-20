@@ -47,6 +47,34 @@ export interface CryptoSpikeKdfParameters {
   parallelism: number;
 }
 
+export interface QuickCryptoArgon2Parameters {
+  pass: CryptoSpikeBuffer;
+  salt: CryptoSpikeBuffer;
+  memoryCost: number;
+  timeCost: number;
+  parallelism: number;
+  hashLength: number;
+}
+
+/** Map the core's Node-style fields to react-native-quick-crypto's Argon2 API. */
+export function toQuickCryptoArgon2Parameters(params: {
+  message: CryptoSpikeBuffer;
+  nonce: CryptoSpikeBuffer;
+  memory: number;
+  passes: number;
+  parallelism: number;
+  tagLength: number;
+}): QuickCryptoArgon2Parameters {
+  return {
+    pass: params.message,
+    salt: params.nonce,
+    memoryCost: params.memory,
+    timeCost: params.passes,
+    parallelism: params.parallelism,
+    hashLength: params.tagLength,
+  };
+}
+
 export interface CryptoSpikeEnvelope {
   format: 'ARI-CRYPTO-SPIKE';
   version: 1;
