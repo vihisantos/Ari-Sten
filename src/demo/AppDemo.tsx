@@ -24,7 +24,7 @@ import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { DemoAssessment, buildSections } from './DemoAssessment';
 import { DemoTerms } from './DemoTerms';
 import { assessmentModules } from '../assessment/module-order';
-import { buildLayout, progressFor, type DemoCursor } from './assessment-flow';
+import { buildLayout, type DemoCursor } from './assessment-flow';
 import {
   clampScrollOffset,
   demoCursorAtModule,
@@ -613,12 +613,15 @@ function DemoShell() {
   const inProgress = Boolean(currentPatient && assessmentStarted && !assessmentDone);
   const moduleProgress = useMemo(() => Object.fromEntries(demoModuleChoices.map(choice => {
     const saved = moduleCursors[choice.index] ?? (assessmentCursor.moduleIndex === choice.index ? assessmentCursor : demoCursorAtModule(choice.index));
+    const layouts = buildLayout(buildSections(choice.id), budget);
+    const frameCount = layouts.reduce((total, section) => total + section.pages.length, 0);
+    const frameIndex = layouts.slice(0, saved.sectionIndex)
+      .reduce((total, section) => total + section.pages.length, 0) + saved.pageIndex;
+    const started = Object.prototype.hasOwnProperty.call(moduleCursors, choice.index);
     const percentage = completedModules.includes(choice.index)
       ? 100
-      : Math.min(99, Math.max(
-        Object.prototype.hasOwnProperty.call(moduleCursors, choice.index) ? 1 : 0,
-        Math.round(progressFor({ ...saved, moduleIndex: 0 }, buildLayout(buildSections(choice.id), budget), 1)),
-      ));
+      : Math.min(99, Math.max(started ? 1 : 0,
+        frameCount <= 1 ? 0 : Math.round((frameIndex / (frameCount - 1)) * 100)));
     return [choice.id, percentage];
   })), [assessmentCursor, moduleCursors, completedModules, budget]);
   const progressInfo = useMemo(() => {
