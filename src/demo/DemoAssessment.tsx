@@ -12,12 +12,13 @@ import {
 } from 'react-native';
 import { assessmentModules } from '../assessment/module-order';
 import { mocaSections } from '../assessment/moca';
-import { charlsonAgeGroups, charlsonConditions, charlsonSections } from '../assessment/charlson';
+import { charlsonSections } from '../assessment/charlson';
 import { mnaInterpretation, mnaItems } from '../assessment/mna';
 import { whoqolOldQuestions } from '../assessment/whoqol-old';
 import { sppbPages } from '../assessment/sppb';
 import { MocaPreview } from '../components/MocaPreview';
 import { SppbPreview } from '../components/SppbPreview';
+import { CharlsonPreview } from '../components/CharlsonPreview';
 import { SilhouettesDemo } from '../components/SilhouettesDemo';
 import { VisuospatialTrail } from '../components/VisuospatialTrail';
 import { VisuospatialCube } from '../components/VisuospatialCube';
@@ -88,31 +89,13 @@ export function buildSections(moduleId: string): DemoSection[] {
     }));
   }
   if (moduleId === 'charlson') {
-    const [ageSection, conditionSection] = charlsonSections;
-    return [
-      {
-        id: ageSection.id,
-        title: ageSection.title,
-        fields: [{
-          kind: 'radio',
-          id: ageSection.id,
-          label: 'Grupo etário',
-          options: charlsonAgeGroups.map(group => group.label),
-          helper: 'Selecione a alternativa correspondente.',
-        }],
-      },
-      {
-        id: conditionSection.id,
-        title: conditionSection.title,
-        fields: [{
-          kind: 'check',
-          id: conditionSection.id,
-          label: 'Condições clínicas',
-          options: charlsonConditions.map(condition => condition.label),
-          helper: 'Alternativas mantidas exatamente como transcritas. Nenhuma pontuação é calculada.',
-        }],
-      },
-    ];
+    const section = charlsonSections[0];
+    return [{
+      id: section.id,
+      title: section.title,
+      caption: 'Faixa etária e tabela de pesos preenchidas automaticamente a partir do cadastro.',
+      fields: [{ kind: 'reference', id: section.id, reference: 'charlson' }],
+    }];
   }
   if (moduleId === 'mna') {
     const bySection = (name: 'Triagem' | 'Avaliação global'): DemoField[] =>
@@ -401,6 +384,9 @@ export function DemoAssessment({
       }
       if (field.reference === 'silhuetas') {
         return <SilhouettesDemo scheme={scheme} />;
+      }
+      if (field.reference === 'charlson') {
+        return <CharlsonPreview scheme={scheme} age={ageFromBirthDate(answers['socio-q04'])} />;
       }
       return <>
         <Text style={styles.sectionHeading}>{mnaInterpretation.title}</Text>
