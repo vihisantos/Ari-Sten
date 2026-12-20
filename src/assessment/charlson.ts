@@ -19,11 +19,6 @@ export function charlsonAgeGroupFor(age: string | number | undefined) {
   return charlsonAgeGroups.find(group => numericAge >= group.minAge && numericAge <= group.maxAge) ?? null;
 }
 
-/** Condições são referências de pesos do instrumento, não diagnósticos do paciente. */
-export const charlsonConditionsByWeight = [1, 2, 3, 6].map(weight => ({
-  weight,
-  conditions: charlsonConditions.filter(condition => condition.weight === weight),
-}));
 export const charlsonConditions = [
   { label: 'Infarto do miocárdio', weight: 1 },
   { label: 'Insuficiência cardíaca congestiva', weight: 1 },
@@ -44,6 +39,12 @@ export const charlsonConditions = [
   { label: 'Tumor maligno, metástase', weight: 6 },
   { label: 'SIDA', weight: 6 },
 ] as const;
+
+/** Condições são referências de pesos do instrumento, não diagnósticos do paciente. */
+export const charlsonConditionsByWeight = [1, 2, 3, 6].map(weight => ({
+  weight,
+  conditions: charlsonConditions.filter(condition => condition.weight === weight),
+}));
 export const charlsonSource = {
   title: 'Índice de comorbidade de Charlson',
   driveDocumentId: '12iDvoXEThu-WB4BcAYe-GUJOiWhet9Jv',
