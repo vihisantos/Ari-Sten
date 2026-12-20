@@ -2,6 +2,10 @@
 
 The GitHub Pages root is a browser build of the **complete Ari Sten demonstration interface**, using the same React Native screens as the Expo Go demo. The entry screen has an explicit **Entrar no sistema** action; it opens the app's demonstration workspace without asking for a real account or password.
 
+## Public preview
+
+After the merge and Pages deployment, open `https://vihisantos.github.io/Ari-Sten/` and choose **Entrar no sistema**. The crypto-only probe remains at `/Ari-Sten/crypto/`.
+
 ## What the web QA contains
 
 - The official transparent Ari Sten logo from `assets/branding/ari-sten-mark-original.png`.
