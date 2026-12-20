@@ -44,7 +44,7 @@ test('leaving a tab keeps the cursor and raw drawings in the session', () => {
   assert.match(shell, /function updateDrawing\(key: string, update: StrokeUpdate\)/);
   assert.match(shell, /resolveStrokes\(current\[key\] \?\? \[\], update\)/);
   assert.match(shell, /cursor=\{screen === 'novo-paciente' \? registrationCursor : assessmentCursor\}/);
-  assert.match(shell, /onCursorChange=\{screen === 'novo-paciente' \? setRegistrationCursor : setAssessmentCursor\}/);
+  assert.match(shell, /onCursorChange=\{screen === 'novo-paciente' \? setRegistrationCursor : updateAssessmentCursor\}/);
   assert.match(shell, /drawings=\{drawings\}/);
   assert.match(shell, /onDrawingChange=\{updateDrawing\}/);
   assert.doesNotMatch(shell, /AsyncStorage|SecureStore|expo-sqlite|fetch\(/);
@@ -52,9 +52,9 @@ test('leaving a tab keeps the cursor and raw drawings in the session', () => {
 
 test('new patient, new module and restart clear progress; returning to a tab does not', () => {
   assert.match(shell, /function openNewPatient\(\)[\s\S]*?setRegistrationCursor\(firstDemoCursor\)[\s\S]*?setAssessmentCursor\(firstDemoCursor\)[\s\S]*?setDrawings\(\{\}\)/);
-  assert.match(shell, /function chooseModule\(index: number\)[\s\S]*?setAssessmentCursor\(demoCursorAtModule\(index\)\)[\s\S]*?setDrawings\(\{\}\)/);
+  assert.match(shell, /function chooseModule\(index: number\)[\s\S]*?const resumeCursor = moduleCursors\[index\] \?\? demoCursorAtModule\(index\)[\s\S]*?setAssessmentCursor\(resumeCursor\)[\s\S]*?setDrawings\(\{\}\)/);
   assert.match(shell, /function finishRegistration[\s\S]*?setAssessmentCursor\(firstDemoCursor\)[\s\S]*?setDrawings\(\{\}\)/);
-  assert.match(shell, /function restartAssessment\(\)[\s\S]*?setAssessmentCursor\(demoCursorAtModule\(assessmentStartModule\)\)[\s\S]*?setDrawings\(\{\}\)/);
+  assert.match(shell, /function restartAssessment\(\)[\s\S]*?setAssessmentCursor\(demoCursorAtModule\(assessmentStartModule\)\)[\s\S]*?setModuleCursors\(\{\}\)[\s\S]*?setCompletedModules\(\[\]\)[\s\S]*?setDrawings\(\{\}\)/);
 });
 
 test('DemoAssessment renders the session cursor instead of owning one', () => {
