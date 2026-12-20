@@ -73,7 +73,8 @@ test('production-style preview hides demo notices while remaining isolated', () 
   assert.doesNotMatch(demo, /MODO DEMONSTRAÇÃO|DADOS FICTÍCIOS|demoBanner|demoSidebarBadge|Nenhum registro clínico real/);
   assert.match(demo, /useState<DemoPatientRecord\[\]>\(\[\]\)/);
   assert.match(demo, /useState<DemoHistoryEntry\[\]>\(\[\]\)/);
-  assert.doesNotMatch(demo, /AsyncStorage|SecureStore|expo-sqlite|localStorage|sessionStorage|indexedDB|fetch\s*\(/);\n  assert.match(demo, /disponível durante esta sessão/);
+  assert.doesNotMatch(demo, /AsyncStorage|SecureStore|expo-sqlite|localStorage|sessionStorage|indexedDB|fetch\s*\(/);
+  assert.match(demo, /disponível durante esta sessão/);
 });
 
 test('patients and history start empty and are built only in this session', () => {
