@@ -127,7 +127,7 @@ export function scoreMnaScreening(
       answers.acuteStress > 2 || answers.neuropsychological > 2) {
     throw new Error('Resposta de triagem inválida.');
   }
-  return values.reduce((total, value) => total + value, 0) + scoreMnaBmi(weightKg, heightCm);
+  return values.reduce<number>((total, value) => total + value, 0) + scoreMnaBmi(weightKg, heightCm);
 }
 
 export function classifyMnaScreening(score: number): 'normal' | 'risk' | 'malnourished' {
