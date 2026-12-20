@@ -131,6 +131,14 @@ function makeStyles(
     warning: { color: theme.error, fontSize: 14, lineHeight: 21 },
     patientRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
     patientDetails: { flex: 1, gap: 9 },
+    patientProgress: { borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 12, gap: 9 },
+    patientProgressTitle: { color: theme.text, fontSize: 14, fontWeight: '800' },
+    patientProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 40 },
+    patientProgressText: { flex: 1, gap: 5 },
+    patientProgressName: { color: theme.text, fontSize: 12, fontWeight: '700' },
+    patientProgressTrack: { height: 5, borderRadius: 5, overflow: 'hidden', backgroundColor: theme.background },
+    patientProgressFill: { height: '100%', borderRadius: 5, backgroundColor: theme.primary },
+    patientProgressPercent: { color: theme.primary, fontSize: 11, fontWeight: '800', width: 34, textAlign: 'right' },
     avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand.darkTeal,
       alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: colors.brand.white, fontSize: 15, fontWeight: '800' },
@@ -377,6 +385,26 @@ function Content({
             </Text>
           </View>
         </View>
+        {currentPatient?.id === patient.id && !patient.draft ? <View style={styles.patientProgress}>
+          <Text style={styles.patientProgressTitle}>Módulos não completos</Text>
+          {demoModuleChoices.filter(choice => (moduleProgress[choice.id] ?? 0) < 100).map(choice => (
+            <TouchableOpacity key={choice.id} accessibilityRole="button"
+              accessibilityLabel={`Continuar módulo ${choice.title}, ${moduleProgress[choice.id] ?? 0}% concluído`}
+              onPress={() => onChooseModule(choice.index)} style={styles.patientProgressRow}>
+              <View style={styles.patientProgressText}>
+                <Text style={styles.patientProgressName}>{choice.title}</Text>
+                <View style={styles.patientProgressTrack}>
+                  <View style={[styles.patientProgressFill, { width: `${moduleProgress[choice.id] ?? 0}%` }]} />
+                </View>
+              </View>
+              <Text style={styles.patientProgressPercent}>{Math.round(moduleProgress[choice.id] ?? 0)}%</Text>
+              <Ionicons name="chevron-forward-outline" size={17} color={theme.primary} />
+            </TouchableOpacity>
+          ))}
+          {demoModuleChoices.every(choice => (moduleProgress[choice.id] ?? 0) >= 100)
+            ? <Text style={styles.meta}>Todos os módulos foram concluídos nesta sessão.</Text>
+            : null}
+        </View> : null}
       </View>)}
     </>;
   }
