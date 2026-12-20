@@ -185,6 +185,13 @@ test('module picker uses square progress cards and does not route back to patien
   assert.match(shell, /const resumeCursor = moduleCursors\[index\] \?\? demoCursorAtModule\(index\)/);
 });
 
+test('patient list exposes incomplete modules and resumes the selected module directly', () => {
+  assert.match(shell, /Módulos não completos/);
+  assert.match(shell, /onPress=\{\(\) => onChooseModule\(choice\.index\)\}/);
+  assert.match(shell, /moduleProgress\[choice\.id\]/);
+  assert.match(shell, /Continuar módulo/);
+});
+
 test('cards have comfortable breathing room on small screens', () => {
   // The scroll gap only separates the banner from the animated content.
   assert.match(shell, /gap: wide \? 28 : 24/);
