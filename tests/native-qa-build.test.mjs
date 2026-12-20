@@ -12,7 +12,7 @@ function config(demo, qa) {
     cwd: root, encoding: 'utf8', env: { ...process.env, EXPO_PUBLIC_ARI_DEMO: demo, ARI_NATIVE_QA: qa },
   }));
 }
-test('native QA produces an internal APK with native plugins and separate identity', () => {
+test('native QA produces an isolated internal APK with separate identity', () => {
   const qa = profiles['native-qa'];
   assert.equal(qa.distribution, 'internal');
   assert.equal(qa.android.buildType, 'apk');
@@ -25,11 +25,9 @@ test('native QA produces an internal APK with native plugins and separate identi
   assert.notEqual(native.ios.bundleIdentifier, production.ios.bundleIdentifier);
   assert.equal(native.android.allowBackup, false);
   assert.equal(native.extra.qaOnly, true);
-  assert.deepEqual(native.plugins.filter(p => p !== 'react-native-quick-crypto'), production.plugins);
-  assert.ok(native.plugins.includes('react-native-quick-crypto'));
-  assert.ok(!production.plugins.includes('react-native-quick-crypto'));
-  assert.deepEqual(native.plugins.find(p => Array.isArray(p) && p[0] === 'expo-sqlite'), ['expo-sqlite', { useSQLCipher: true }]);
-  assert.ok(native.plugins.some(p => Array.isArray(p) && p[0] === 'expo-secure-store'));
+  assert.deepEqual(native.plugins.map(plugin => Array.isArray(plugin) ? plugin[0] : plugin), ['expo-splash-screen', 'react-native-quick-crypto']);
+  assert.ok(!native.plugins.some(plugin => Array.isArray(plugin) && ['expo-sqlite', 'expo-secure-store'].includes(plugin[0])));
+  assert.deepEqual(production.plugins, JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8')).expo.plugins);
   assert.equal(native.slug, production.slug);
   const prodAutolink = JSON.parse(execFileSync(process.execPath, ['-e', "console.log(JSON.stringify(require('./react-native.config.js')))"], {
     cwd: root, encoding: 'utf8', env: { ...process.env, ARI_NATIVE_QA: '0' },
@@ -51,8 +49,15 @@ test('demo and production remain isolated', () => {
   assert.equal(profiles.preview.env.EXPO_PUBLIC_ARI_DEMO, '1');
   assert.equal(profiles.production.env.EXPO_PUBLIC_ARI_DEMO, '0');
 });
-
-
+test('QA screen defers native crypto imports until the user starts the probe', () => {
+  const screen = readFileSync(new URL('../src/backup/CryptoProbeApp.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(screen, /^import .*react-native-quick-crypto/m);
+  assert.doesNotMatch(screen, /^import .*crypto-spike/m);
+  assert.match(screen, /await Promise\.all\(\[/);
+  assert.match(screen, /import\('\.\/crypto-spike'\)/);
+  assert.match(screen, /import\('react-native-quick-crypto'\)/);
+  assert.match(screen, /Carregamento do provider nativo/);
+});
 test('Android QA artifact is a standalone release APK, not a Metro-dependent debug build', () => {
   const workflow = readFileSync(new URL('../.github/workflows/android-crypto-spike.yml', import.meta.url), 'utf8');
   assert.match(workflow, /:app:assembleRelease/);
