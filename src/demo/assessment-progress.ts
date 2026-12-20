@@ -1,38 +1,10 @@
-import { revealedFields, type DemoCursor, type DemoField, type DemoSectionLayout, type DemoSection } from './assessment-flow.ts';
-import type { DemoAnswers } from './data';
+import type { DemoCursor, DemoSectionLayout } from './assessment-flow';
 import type { DrawStroke } from './visuospatial-drawing';
 
 /** Desenhos em memória, indexados pelo id do exercício da demo. */
 export type DemoDrawings = Record<string, readonly DrawStroke[]>;
 
 export const firstDemoCursor: DemoCursor = { moduleIndex: 0, sectionIndex: 0, pageIndex: 0 };
-/** Percentage of questions answered in the visible path, including active follow-ups. */
-export function answeredProgressForSections(
-  sections: readonly DemoSection[],
-  answers: DemoAnswers,
-  drawings: DemoDrawings = {},
-): number {
-  let total = 0;
-  let answered = 0;
-  const visit = (field: DemoField) => {
-    if (field.kind === 'reference') return;
-    total += 1;
-    const value = answers[field.id];
-    const hasAnswer = field.kind === 'interactive'
-      ? (drawings[field.id]?.length ?? 0) > 0
-      : typeof value === 'string'
-        ? value.trim().length > 0
-        : Array.isArray(value) && value.length > 0;
-    if (hasAnswer) answered += 1;
-    if (field.kind === 'radio' || field.kind === 'check') {
-      revealedFields(field, answers).forEach(visit);
-    }
-  };
-  sections.forEach(section => section.fields.forEach(visit));
-  return total === 0 ? 0 : Math.round((answered / total) * 100);
-}
-
-
 export function demoCursorAtModule(moduleIndex: number): DemoCursor {
   return { moduleIndex, sectionIndex: 0, pageIndex: 0 };
 }
