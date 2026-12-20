@@ -12,6 +12,7 @@
     "test:db": "node --test tests/local-database.test.mjs"
   },
   "dependencies": {
+    "@expo/metro-runtime": "~58.0.19",
     "@expo/vector-icons": "^15.0.2",
     "expo": "~58.1.4",
     "expo-crypto": "~58.0.9",
@@ -22,11 +23,13 @@
     "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-native": "0.88.2",
     "react-native-nitro-modules": "0.36.5",
     "react-native-quick-base64": "3.0.3",
     "react-native-quick-crypto": "1.1.11",
-    "react-native-safe-area-context": "~5.11.1"
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-web": "^0.21.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

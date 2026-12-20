@@ -1,34 +1,36 @@
 # Ari Sten — QA Web
 
-The static browser QA lives in `qa-web/`. It is deliberately independent from Expo, React Native, Metro, the clinical app entry point, SQLCipher, and the native crypto provider.
+The GitHub Pages root is a browser build of the **complete Ari Sten demonstration interface**, using the same React Native screens as the Expo Go demo. The entry screen has an explicit **Entrar no sistema** action; it opens the app's demonstration workspace without asking for a real account or password.
+
+## What the web QA contains
+
+- The official transparent Ari Sten logo from `assets/branding/ari-sten-mark-original.png`.
+- A warm white/beige light theme and the same responsive navigation, patient-demo flow, assessment modules, history and settings screens used by the in-app demo.
+- Only fictitious information. The demo state exists in memory and is discarded when the page is reloaded.
+- A web-only adapter for silhouette choices (`src/db/silhouettes-demo.web.ts`) that never imports SQLite or browser storage.
+- The independent browser crypto probe at `/crypto/`.
+
+This is a **demonstration entrance, not real authentication**. It does not connect to an account, API, clinical database, Supabase, or remote storage. The patient and assessment flows remain synthetic and must not receive real patient information.
 
 ## Run locally
 
-Serve the repository root over HTTPS or localhost, then open `/qa-web/`. For example:
-
 ```bash
-npx serve .
+npm ci
+EXPO_PUBLIC_ARI_DEMO=1 npx expo start --web
 ```
 
-Opening the HTML directly with `file://` is not supported because Web Crypto requires a secure context.
+The standalone crypto probe can be served from the repository root over HTTPS or localhost, then opened at `/qa-web/`.
 
 ## Publish with GitHub Actions
 
-The workflow `.github/workflows/qa-web-pages.yml` runs the browser probe tests on pull requests. After changes reach `main`, it publishes the static files through GitHub Actions to **GitHub Pages** (no Vercel project, external hosting service, backend, or secrets required). The repository must have GitHub Pages configured to use **GitHub Actions** as its build/deployment source. The published page is served from the repository's GitHub Pages URL.
+The workflow `.github/workflows/qa-web-pages.yml` runs dependency checks, TypeScript, ESLint, automated tests and a production web export on pull requests. After changes reach `main`, it publishes the Expo web build at the GitHub Pages root (with the `/Ari-Sten` project-site base path) and the static crypto probe at `/crypto/`.
 
-## What it validates
+The workflow copies the official PNG logo into the crypto probe folder so its logo and favicon are served locally from the same deployment. The Expo web export bundles its own styles and assets, avoiding the previous standalone stylesheet deployment dependency for the main app.
 
-- Browser Web Crypto availability.
-- A synthetic AES-256-GCM round-trip.
-- Preservation of a password containing an embedded NUL byte.
-- Rejection of a modified authenticated ciphertext.
+## Crypto probe
 
-The browser harness uses PBKDF2-SHA-256 because Web Crypto does not provide Argon2id. **A passing browser test does not validate Argon2id, react-native-quick-crypto, the Android native build, or clinical backup security.** Those require a separate native test on a physical device.
+The browser harness uses PBKDF2-SHA-256 because Web Crypto does not provide Argon2id. It validates a synthetic AES-256-GCM round-trip, preservation of a password containing an embedded NUL byte, and rejection of modified authenticated content. **Passing browser tests does not validate Argon2id, react-native-quick-crypto, the Android native build, or clinical backup security.**
 
 ## Data handling
 
-The page uses fixed synthetic test content, generates a fresh random salt and IV for each run, and does not use a backend, browser storage, analytics, or network requests. It must never receive patient data or real passwords.
-
-## Next step
-
-Once the web UI and shared test contract are stable, connect the same QA presentation to the native Argon2id provider in the dedicated Android QA build. Keep production routes and the clinical database out of the QA app.
+No real login, backend, clinical database, browser storage, analytics, or network requests are part of the demonstration UI. The browser-only silhouette adapter stores bounded demo choices in module memory only. Never enter patient data or real passwords.

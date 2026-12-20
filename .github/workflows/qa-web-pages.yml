@@ -3,15 +3,29 @@ name: QA Web · GitHub Pages
 on:
   pull_request:
     paths:
+      - 'AppExpoGo.tsx'
+      - 'app.json'
+      - 'index.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'assets/**'
       - 'qa-web/**'
-      - 'tests/qa-web.test.mjs'
+      - 'tests/**'
       - 'docs/QA_WEB.md'
       - '.github/workflows/qa-web-pages.yml'
   push:
     branches: [main]
     paths:
+      - 'AppExpoGo.tsx'
+      - 'app.json'
+      - 'index.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'assets/**'
       - 'qa-web/**'
-      - 'tests/qa-web.test.mjs'
+      - 'tests/**'
       - 'docs/QA_WEB.md'
       - '.github/workflows/qa-web-pages.yml'
   workflow_dispatch:
@@ -25,16 +39,40 @@ concurrency:
 
 jobs:
   test:
-    name: qa-web-tests
+    name: qa-web-tests-and-build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Run browser crypto probe tests
-        run: node --test tests/qa-web.test.mjs
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Expo SDK dependency compatibility
+        run: npx expo install --check
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Automated tests
+        run: npm test
+      - name: Build complete QA demo for web
+        run: npx expo export --platform web --output-dir dist
+        env:
+          EXPO_PUBLIC_ARI_DEMO: '1'
+      - name: Add standalone crypto probe and official brand asset
+        run: |
+          mkdir -p dist/crypto
+          cp -R qa-web/. dist/crypto/
+          cp assets/branding/ari-sten-mark-original.png dist/crypto/ari-sten-mark-original.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-web-site
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
 
   deploy:
     name: publish-github-pages
@@ -49,11 +87,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Prepare static site
-        run: |
-          mkdir -p dist
-          cp -R qa-web/. dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-web-site
+          path: dist
       - uses: actions/upload-pages-artifact@v3
         with:
           name: qa-web-static-site
