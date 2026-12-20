@@ -131,12 +131,36 @@ export function overallProgress(modules: readonly AssessmentModule[], statuses: 
   };
 }
 
-/** Ir à primeira pendência do módulo sem converter itens pulados em respondidos. */
+/** Retoma pela primeira pergunta pendente; itens pulados permanecem pendentes até serem respondidos ou marcados como N/A. */
 export function firstPendingInModule(
   module: AssessmentModule, statuses: StatusMap,
 ): AssessmentCursor | null {
   const item = module.items.find(item =>
-    isCounted(item) && resolveStatus(item, statuses[item.id]) === 'pending',
+    isCounted(item) && ['pending', 'skipped'].includes(resolveStatus(item, statuses[item.id])),
   );
   return item ? { moduleId: module.id, itemId: item.id } : null;
+}
+
+
+/** Primeira pergunta pendente do protocolo inteiro, respeitando a ordem interna dos módulos. */
+export function firstPendingCursor(
+  modules: readonly AssessmentModule[],
+  statuses: StatusMap,
+): AssessmentCursor | null {
+  validateProtocol(modules);
+  for (const module of modules) {
+    const cursor = firstPendingInModule(module, statuses);
+    if (cursor) return cursor;
+  }
+  return null;
+}
+
+/** Estado resumido do módulo para o índice global do paciente. */
+export function moduleCompletionState(
+  module: AssessmentModule,
+  statuses: StatusMap,
+): 'not_started' | 'in_progress' | 'completed' {
+  const progress = moduleProgress(module, statuses);
+  if (progress.answered + progress.notApplicable + progress.skipped === 0) return 'not_started';
+  return progress.complete ? 'completed' : 'in_progress';
 }
