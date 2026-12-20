@@ -140,3 +140,27 @@ export function firstPendingInModule(
   );
   return item ? { moduleId: module.id, itemId: item.id } : null;
 }
+
+
+/** Primeira pergunta pendente do protocolo inteiro, respeitando a ordem interna dos módulos. */
+export function firstPendingCursor(
+  modules: readonly AssessmentModule[],
+  statuses: StatusMap,
+): AssessmentCursor | null {
+  validateProtocol(modules);
+  for (const module of modules) {
+    const cursor = firstPendingInModule(module, statuses);
+    if (cursor) return cursor;
+  }
+  return null;
+}
+
+/** Estado resumido do módulo para o índice global do paciente. */
+export function moduleCompletionState(
+  module: AssessmentModule,
+  statuses: StatusMap,
+): 'not_started' | 'in_progress' | 'completed' {
+  const progress = moduleProgress(module, statuses);
+  if (progress.answered + progress.notApplicable === 0) return 'not_started';
+  return progress.complete ? 'completed' : 'in_progress';
+}
