@@ -23,7 +23,7 @@ test('module picker follows the 12 original modules and starts from any card', (
   assert.match(pickerData, /export function remainingModulesCount/);
   assert.match(picker, /Por onde vamos começar\?/);
   assert.match(picker, /demoModuleChoices\.map/);
-  assert.match(picker, /Começar aqui/);
+  assert.match(picker, /Começar no módulo/);
   assert.match(picker, /onSelect\(choice\.index\)/);
   assert.doesNotMatch(picker, /[\p{Extended_Pictographic}]/u);
 });

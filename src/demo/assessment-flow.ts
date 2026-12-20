@@ -35,6 +35,11 @@ export type DemoIconName =
   | 'medkit-outline'
   | 'people-outline'
   | 'person-outline'
+  | 'water-outline'
+  | 'pulse-outline'
+  | 'leaf-outline'
+  | 'sad-outline'
+  | 'close-circle-outline'
   | 'ribbon-outline'
   | 'school-outline'
   | 'star-outline'
@@ -129,13 +134,15 @@ export function toggleChoiceAnswer(
   if (field.kind === 'radio') return applyAnswer(answers, field.id, option);
   const current = answers[field.id];
   const selected = Array.isArray(current) ? current : [];
-  return applyAnswer(
-    answers,
-    field.id,
-    selected.includes(option)
-      ? selected.filter(item => item !== option)
-      : [...selected, option],
-  );
+  // "Nenhum" is mutually exclusive with every known diagnosis. Selecting any
+  // diagnosis removes "Nenhum" while preserving the other multi-select values.
+  const noneOption = field.id === 'socio-q18' ? 'Nenhum' : null;
+  const next = selected.includes(option)
+    ? selected.filter(item => item !== option)
+    : option === noneOption && noneOption
+      ? [option]
+      : [...selected.filter(item => !noneOption || item !== noneOption), option];
+  return applyAnswer(answers, field.id, next);
 }
 
 /** Extra fields unlocked by the current radio/checkbox selection. */
@@ -146,6 +153,32 @@ export function revealedFields(field: DemoField, answers: DemoAnswers): DemoFiel
   return (field.reveals ?? [])
     .filter(reveal => selected.includes(reveal.option))
     .map(reveal => reveal.field);
+}
+
+/** Percentage of questions answered in the visible path, including active follow-ups. */
+export function answeredProgressForSections(
+  sections: readonly DemoSection[],
+  answers: DemoAnswers,
+  drawings: Record<string, readonly unknown[]> = {},
+): number {
+  let total = 0;
+  let answered = 0;
+  const visit = (field: DemoField) => {
+    if (field.kind === 'reference') return;
+    total += 1;
+    const value = answers[field.id];
+    const hasAnswer = field.kind === 'interactive'
+      ? (drawings[field.id]?.length ?? 0) > 0
+      : typeof value === 'string'
+        ? value.trim().length > 0
+        : Array.isArray(value) && value.length > 0;
+    if (hasAnswer) answered += 1;
+    if (field.kind === 'radio' || field.kind === 'check') {
+      revealedFields(field, answers).forEach(visit);
+    }
+  };
+  sections.forEach(section => section.fields.forEach(visit));
+  return total === 0 ? 0 : Math.round((answered / total) * 100);
 }
 
 /**

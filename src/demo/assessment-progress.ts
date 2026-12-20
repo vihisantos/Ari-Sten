@@ -5,7 +5,6 @@ import type { DrawStroke } from './visuospatial-drawing';
 export type DemoDrawings = Record<string, readonly DrawStroke[]>;
 
 export const firstDemoCursor: DemoCursor = { moduleIndex: 0, sectionIndex: 0, pageIndex: 0 };
-
 export function demoCursorAtModule(moduleIndex: number): DemoCursor {
   return { moduleIndex, sectionIndex: 0, pageIndex: 0 };
 }

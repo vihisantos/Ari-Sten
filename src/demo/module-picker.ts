@@ -12,18 +12,18 @@ export interface DemoModuleChoice {
 }
 
 const moduleDetails: Record<string, { caption: string; icon: DemoIconName }> = {
-  sociodemografico: { caption: 'Identificação e dados gerais', icon: 'person-outline' },
-  moca: { caption: 'Rastreio cognitivo', icon: 'star-outline' },
-  charlson: { caption: 'Comorbidades', icon: 'heart-outline' },
-  mna: { caption: 'Estado nutricional', icon: 'fitness-outline' },
-  'whoqol-old': { caption: 'Qualidade de vida', icon: 'happy-outline' },
-  sppb: { caption: 'Força e mobilidade', icon: 'walk-outline' },
-  'preensao-palmar': { caption: 'Força de preensão', icon: 'body-outline' },
-  tug: { caption: 'Equilíbrio e marcha', icon: 'analytics-outline' },
-  gds: { caption: 'Humor e bem-estar', icon: 'medkit-outline' },
-  lawton: { caption: 'Atividades instrumentais', icon: 'home-outline' },
-  silhuetas: { caption: 'Imagem corporal', icon: 'images-outline' },
-  katz: { caption: 'Atividades básicas', icon: 'checkmark-circle-outline' },
+  sociodemografico: { caption: 'Identificação, dados pessoais e contexto social', icon: 'person-outline' },
+  moca: { caption: 'Rastreio cognitivo, orientação, memória e atenção', icon: 'star-outline' },
+  charlson: { caption: 'Condições clínicas e comorbidades conhecidas', icon: 'heart-outline' },
+  mna: { caption: 'Triagem nutricional, alimentação e peso', icon: 'fitness-outline' },
+  'whoqol-old': { caption: 'Percepção de qualidade de vida na velhice', icon: 'happy-outline' },
+  sppb: { caption: 'Equilíbrio, velocidade da marcha e desempenho físico', icon: 'walk-outline' },
+  'preensao-palmar': { caption: 'Medição da força manual de preensão', icon: 'body-outline' },
+  tug: { caption: 'Teste de levantar, caminhar e sentar', icon: 'analytics-outline' },
+  gds: { caption: 'Rastreio de sintomas depressivos e humor', icon: 'medkit-outline' },
+  lawton: { caption: 'Autonomia em tarefas do cotidiano', icon: 'home-outline' },
+  silhuetas: { caption: 'Percepção da própria imagem corporal', icon: 'images-outline' },
+  katz: { caption: 'Independência nas atividades básicas diárias', icon: 'checkmark-circle-outline' },
 };
 
 /** Cards follow the original 12-module order; tapping one starts from there. */

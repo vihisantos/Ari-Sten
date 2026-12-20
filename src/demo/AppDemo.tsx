@@ -24,7 +24,7 @@ import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { DemoAssessment, buildSections } from './DemoAssessment';
 import { DemoTerms } from './DemoTerms';
 import { assessmentModules } from '../assessment/module-order';
-import { buildLayout, type DemoCursor } from './assessment-flow';
+import { answeredProgressForSections, buildLayout, type DemoCursor } from './assessment-flow';
 import {
   clampScrollOffset,
   demoCursorAtModule,
@@ -131,6 +131,14 @@ function makeStyles(
     warning: { color: theme.error, fontSize: 14, lineHeight: 21 },
     patientRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
     patientDetails: { flex: 1, gap: 9 },
+    patientProgress: { borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 12, gap: 9 },
+    patientProgressTitle: { color: theme.text, fontSize: 14, fontWeight: '800' },
+    patientProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 40 },
+    patientProgressText: { flex: 1, gap: 5 },
+    patientProgressName: { color: theme.text, fontSize: 12, fontWeight: '700' },
+    patientProgressTrack: { height: 5, borderRadius: 5, overflow: 'hidden', backgroundColor: theme.background },
+    patientProgressFill: { height: '100%', borderRadius: 5, backgroundColor: theme.primary },
+    patientProgressPercent: { color: theme.primary, fontSize: 11, fontWeight: '800', width: 34, textAlign: 'right' },
     avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand.darkTeal,
       alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: colors.brand.white, fontSize: 15, fontWeight: '800' },
@@ -277,6 +285,7 @@ interface ContentProps {
   assessmentKey: number;
   assessmentStartModule: number;
   assessmentDone: boolean;
+  moduleProgress: Record<string, number>;
   cursor: DemoCursor;
   onCursorChange: React.Dispatch<React.SetStateAction<DemoCursor>>;
   drawings: DemoDrawings;
@@ -315,6 +324,7 @@ function Content({
   assessmentKey,
   assessmentStartModule,
   assessmentDone,
+  moduleProgress,
   cursor,
   onCursorChange,
   drawings,
@@ -375,6 +385,26 @@ function Content({
             </Text>
           </View>
         </View>
+        {currentPatient?.id === patient.id && !patient.draft ? <View style={styles.patientProgress}>
+          <Text style={styles.patientProgressTitle}>Módulos não completos</Text>
+          {demoModuleChoices.filter(choice => (moduleProgress[choice.id] ?? 0) < 100).map(choice => (
+            <TouchableOpacity key={choice.id} accessibilityRole="button"
+              accessibilityLabel={`Continuar módulo ${choice.title}, ${moduleProgress[choice.id] ?? 0}% concluído`}
+              onPress={() => onChooseModule(choice.index)} style={styles.patientProgressRow}>
+              <View style={styles.patientProgressText}>
+                <Text style={styles.patientProgressName}>{choice.title}</Text>
+                <View style={styles.patientProgressTrack}>
+                  <View style={[styles.patientProgressFill, { width: `${moduleProgress[choice.id] ?? 0}%` }]} />
+                </View>
+              </View>
+              <Text style={styles.patientProgressPercent}>{Math.round(moduleProgress[choice.id] ?? 0)}%</Text>
+              <Ionicons name="chevron-forward-outline" size={17} color={theme.primary} />
+            </TouchableOpacity>
+          ))}
+          {demoModuleChoices.every(choice => (moduleProgress[choice.id] ?? 0) >= 100)
+            ? <Text style={styles.meta}>Todos os módulos foram concluídos nesta sessão.</Text>
+            : null}
+        </View> : null}
       </View>)}
     </>;
   }
@@ -404,7 +434,8 @@ function Content({
       scheme={scheme}
       patientName={currentPatient?.name}
       onSelect={onChooseModule}
-      onBack={() => setScreen('novo-paciente')}
+      onBack={() => setScreen('pacientes')}
+      moduleProgress={moduleProgress}
       resumeLabel={inProgress ? progressInfo?.label ?? null : null}
       onResume={inProgress ? onResumeFromPicker : undefined}
     />;
@@ -566,6 +597,7 @@ function DemoShell() {
   // mas não pode fazer a avaliação voltar ao começo.
   const [registrationCursor, setRegistrationCursor] = useState<DemoCursor>(firstDemoCursor);
   const [assessmentCursor, setAssessmentCursor] = useState<DemoCursor>(firstDemoCursor);
+  const [moduleCursors, setModuleCursors] = useState<Record<number, DemoCursor>>({});
   const [drawings, setDrawings] = useState<DemoDrawings>({});
   const scrollRef = useRef<ScrollViewInstance>(null);
   const savedScrollY = useRef(0);
@@ -578,6 +610,11 @@ function DemoShell() {
   const wide = width >= 800;
   const budget = wide ? 5 : 3;
   const inProgress = Boolean(currentPatient && assessmentStarted && !assessmentDone);
+  const moduleProgress = useMemo(() => Object.fromEntries(demoModuleChoices.map(choice => {
+    const percentage = answeredProgressForSections(buildSections(choice.id), answers, drawings);
+    const started = Object.prototype.hasOwnProperty.call(moduleCursors, choice.index);
+    return [choice.id, percentage === 0 && started ? 1 : percentage];
+  })), [answers, drawings, moduleCursors]);
   const progressInfo = useMemo(() => {
     const module = assessmentModules[assessmentCursor.moduleIndex];
     if (!module) return null;
@@ -713,6 +750,7 @@ function DemoShell() {
     setAssessmentDone(false);
     setRegistrationCursor(firstDemoCursor);
     setAssessmentCursor(firstDemoCursor);
+    setModuleCursors({});
     setDrawings({});
     setAssessmentStarted(false);
     resetScroll();
@@ -750,6 +788,7 @@ function DemoShell() {
     setAnswers(finishedAnswers);
     setAssessmentStartModule(0);
     setAssessmentCursor(firstDemoCursor);
+    setModuleCursors({});
     setDrawings({});
     setAssessmentDone(false);
     setAssessmentStarted(false);
@@ -758,13 +797,21 @@ function DemoShell() {
     setScreen('escolher-modulo');
   }
 
+  function updateAssessmentCursor(update: React.SetStateAction<DemoCursor>) {
+    const next = typeof update === 'function' ? update(assessmentCursor) : update;
+    setAssessmentCursor(next);
+    setModuleCursors(saved => ({ ...saved, [next.moduleIndex]: next }));
+  }
+
   function chooseModule(index: number) {
     if (!currentPatient) return;
     const choice = demoModuleChoices[index];
     if (!choice) return;
     const entryId = `avaliacao-${currentPatient.id}`;
+    const resumeCursor = moduleCursors[index] ?? demoCursorAtModule(index);
     setAssessmentStartModule(index);
-    setAssessmentCursor(demoCursorAtModule(index));
+    setAssessmentCursor(resumeCursor);
+    setModuleCursors(saved => ({ ...saved, [index]: resumeCursor }));
     setDrawings({});
     setAssessmentDone(false);
     setAssessmentStarted(true);
@@ -799,6 +846,7 @@ function DemoShell() {
     setAssessmentDone(false);
     setAssessmentStarted(false);
     setAssessmentCursor(demoCursorAtModule(assessmentStartModule));
+    setModuleCursors({});
     setDrawings({});
     resetScroll();
     setScreen('escolher-modulo');
@@ -848,8 +896,9 @@ function DemoShell() {
               patients={patients} history={history} currentPatient={currentPatient}
               assessmentKey={assessmentKey} assessmentStartModule={assessmentStartModule}
               assessmentDone={assessmentDone}
+              moduleProgress={moduleProgress}
               cursor={screen === 'novo-paciente' ? registrationCursor : assessmentCursor}
-              onCursorChange={screen === 'novo-paciente' ? setRegistrationCursor : setAssessmentCursor}
+              onCursorChange={screen === 'novo-paciente' ? setRegistrationCursor : updateAssessmentCursor}
               drawings={drawings}
               onDrawingChange={updateDrawing}
               inProgress={inProgress}
