@@ -43,8 +43,9 @@ test('questions and choices are read from the original catalogs without rewritin
   assert.match(assessment, /options: item\.options\.map\(option => option\.text\)/);
   assert.match(assessment, /label: `Q\.\$\{question\.number\} \$\{question\.question\}`/);
   assert.match(assessment, /options: question\.options/);
-  assert.match(assessment, /charlsonAgeGroups\.map\(group => group\.label\)/);
-  assert.match(assessment, /charlsonConditions\.map\(condition => condition\.label\)/);
+  assert.match(assessment, /reference: 'charlson'/);
+  assert.match(assessment, /ageFromBirthDate\(answers\['socio-q04'\]\)/);
+  assert.doesNotMatch(assessment, /charlsonAgeGroups\.map|charlsonConditions\.map/);
   assert.doesNotMatch(assessment, /\.sort\(|\.reverse\(/);
 });
 
