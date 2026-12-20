@@ -38,8 +38,6 @@ import {
 } from './assessment-progress';
 import { ModulePicker } from './ModulePicker';
 import {
-  demoNotice,
-  demoProfessor,
   type DemoAnswers,
   type DemoHistoryEntry,
   type DemoPatientRecord,
@@ -91,13 +89,9 @@ function makeStyles(
     brandLogo: { width: 48, height: 48 },
     brandName: { fontSize: 21, fontWeight: '800', color: colors.brand.white },
     brandCaption: { color: '#C6E4E6', fontSize: 10, letterSpacing: 1 },
-    demoSidebarBadge: { marginHorizontal: 12, marginBottom: 26, backgroundColor: '#12596A', borderRadius: 9,
-      paddingVertical: 9, paddingHorizontal: 12, alignItems: 'center' },
-    demoSidebarBadgeText: { color: colors.brand.turquoise, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
     sidebarItem: { paddingHorizontal: 16, paddingVertical: 14, borderRadius: 12, minHeight: 48, justifyContent: 'center' },
     sidebarSelected: { backgroundColor: '#12596A' },
     sidebarLabel: { fontWeight: '600', color: colors.brand.white, fontSize: 16 },
-    sidebarFooter: { color: '#B6DEE1', fontSize: 12, marginTop: 'auto', marginBottom: 22, paddingHorizontal: 12, lineHeight: 18 },
     topbar: { minHeight: 88, paddingHorizontal: 22, paddingVertical: 15, backgroundColor: colors.brand.deepTeal,
       flexDirection: 'row', alignItems: 'center', gap: 14 },
     topLogo: { width: 52, height: 52 },
@@ -117,9 +111,6 @@ function makeStyles(
     // Extra bottom room keeps forms and Voltar/Continuar clear of the floating pill.
     scroll: { padding: wide ? 32 : 20, paddingBottom: wide ? 48 : 140, gap: wide ? 28 : 24, maxWidth: 1040,
       width: '100%', alignSelf: 'center' },
-    demoBanner: { backgroundColor: colors.brand.turquoise, borderRadius: 10, paddingVertical: 9,
-      paddingHorizontal: 12, alignItems: 'center' },
-    demoBannerText: { color: colors.brand.deepTeal, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
     heading: { color: theme.text, fontSize: wide ? 33 : 30, fontWeight: '800' },
     description: { color: theme.textSecondary, fontSize: 16, lineHeight: 24 },
     card: { backgroundColor: theme.surface, borderRadius: 18, borderWidth: 1, borderColor: theme.border,
@@ -346,28 +337,24 @@ function Content({
   if (screen === 'inicio') {
     return <>
       <Text style={styles.heading}>Início</Text>
-      <Text style={styles.description}>Explore a interface completa com dados fictícios e sem registrar informações reais.</Text>
-      <WelcomeHero scheme={scheme} demo onStart={onNewPatient} />
+      <Text style={styles.description}>Organize as etapas da avaliação em uma interface simples e objetiva.</Text>
+      <WelcomeHero scheme={scheme} onStart={onNewPatient} />
       <Text style={styles.kicker}>ACESSO RÁPIDO</Text>
       <View style={styles.quickLinks}>
         <QuickLink id="pacientes" title="Pacientes" caption="Cadastrar novo paciente →" onPress={setScreen} styles={styles} />
         <QuickLink id="avaliacoes" title="Avaliações" caption="Continuar os 12 módulos →" onPress={setScreen} styles={styles} />
-        <QuickLink id="historico" title="Histórico" caption="Ver atividades desta sessão →" onPress={setScreen} styles={styles} />
+        <QuickLink id="historico" title="Histórico" caption="Acompanhar atividades recentes →" onPress={setScreen} styles={styles} />
       </View>
     </>;
   }
   if (screen === 'pacientes') {
     return <>
       <Text style={styles.heading}>Pacientes</Text>
-      <Text style={styles.description}>Cadastre um paciente para iniciar a avaliação. A lista começa vazia e existe apenas nesta sessão.</Text>
+      <Text style={styles.description}>Cadastre pacientes e organize as avaliações durante esta sessão.</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Novo paciente" onPress={onNewPatient} style={styles.button}>
         <Ionicons name="add" size={20} color={theme.primaryText} />
         <Text style={styles.buttonText}>Novo paciente</Text>
       </TouchableOpacity>
-      <View style={styles.card}>
-        <Text style={styles.stageChip}>NENHUM DADO É GRAVADO</Text>
-        <Text style={styles.warning}>{demoNotice}</Text>
-      </View>
       {patients.length === 0 ? <View style={styles.card}>
         <Text style={styles.title}>Nenhum paciente cadastrado</Text>
         <Text style={styles.paragraph}>Toque em Novo paciente para informar o nome e os dados sociodemográficos antes de começar.</Text>
@@ -379,7 +366,7 @@ function Content({
             <Text style={styles.recordName}>{patient.name}</Text>
             <Text style={styles.meta}>{patient.draft
               ? 'Rascunho • os dados aparecem no cartão do paciente enquanto são preenchidos.'
-              : 'Cadastro sociodemográfico concluído nesta sessão.'}</Text>
+              : 'Cadastro concluído nesta sessão.'}</Text>
             <Text style={styles.stageChip}>
               {patient.draft ? 'CARTÃO ATUALIZANDO'
                 : assessmentDone && currentPatient?.id === patient.id
@@ -426,10 +413,10 @@ function Content({
     if (assessmentDone) {
       return <>
         <View style={styles.card}>
-          <Text style={styles.stageChip}>AVALIAÇÃO CONCLUÍDA NESTA SESSÃO</Text>
+          <Text style={styles.stageChip}>AVALIAÇÃO CONCLUÍDA</Text>
           <Text style={styles.title}>Tudo pronto por aqui</Text>
           <Text style={styles.paragraph}>
-            Os termos foram confirmados para {currentPatient?.name ?? 'o paciente'}. O histórico registra a conclusão; nada foi salvo fora da memória.
+            A etapa foi concluída para {currentPatient?.name ?? 'o paciente'}. O registro permanece disponível durante esta sessão.
           </Text>
           <TouchableOpacity accessibilityRole="button" onPress={onRestartAssessment} style={styles.button}>
             <Ionicons name="refresh-outline" size={19} color={theme.primaryText} />
@@ -440,13 +427,13 @@ function Content({
     }
     if (!inProgress) {
       return <>
-        <Text style={styles.stageChip}>AVALIAÇÕES • NENHUM REGISTRO REAL</Text>
+        <Text style={styles.stageChip}>AVALIAÇÕES • SESSÃO ATUAL</Text>
         <View style={styles.card}>
           <Text style={styles.title}>Nenhuma avaliação em andamento</Text>
           <Text style={styles.paragraph}>
             {currentPatient
               ? `O cadastro de ${currentPatient.name} está pronto. Escolha por qual módulo a avaliação deve começar.`
-              : 'Cadastre um paciente fictício para começar a avaliação nesta sessão.'}
+              : 'Cadastre um paciente para iniciar uma avaliação nesta sessão.'}
           </Text>
           <TouchableOpacity accessibilityRole="button"
             onPress={currentPatient ? onOpenModulePicker : onNewPatient} style={styles.button}>
@@ -456,7 +443,7 @@ function Content({
       </>;
     }
     return <>
-      <Text style={styles.stageChip}>12 MÓDULOS • FORMULÁRIOS INTERATIVOS • NÃO INFORME DADOS REAIS</Text>
+      <Text style={styles.stageChip}>12 MÓDULOS • FORMULÁRIOS INTERATIVOS</Text>
       <View style={styles.card} accessibilityLabel="Retomar avaliação em andamento">
         <Text style={styles.stageChip}>EM ANDAMENTO</Text>
         <Text style={styles.title}>Continuar avaliação</Text>
@@ -494,19 +481,16 @@ function Content({
   if (screen === 'historico') {
     return <>
       <Text style={styles.heading}>Histórico</Text>
-      <Text style={styles.description}>Atividades criadas nesta sessão, sem persistência após fechar o aplicativo.</Text>
+      <Text style={styles.description}>Consulte as atividades registradas durante esta sessão.</Text>
       {history.length === 0 ? <View style={styles.card}>
         <Text style={styles.title}>Nenhuma atividade ainda</Text>
-        <Text style={styles.paragraph}>Cadastre um paciente para registrar o início da avaliação aqui.</Text>
+        <Text style={styles.paragraph}>As atividades desta sessão aparecerão aqui.</Text>
       </View> : null}
       {history.map(entry => <View key={entry.id} style={styles.card}>
         <Text style={styles.recordName}>{entry.module}</Text>
         <Text style={styles.meta}>{entry.patient} • {entry.when}</Text>
         <Text style={styles.stageChip}>{entry.state}</Text>
       </View>)}
-      <View style={styles.card}>
-        <Text style={styles.warning}>Nenhum escore clínico é calculado nesta demonstração. Nenhum registro é gravado em banco ou serviço externo.</Text>
-      </View>
     </>;
   }
   if (screen === 'perfil') {
@@ -516,21 +500,16 @@ function Content({
         <Text style={styles.profileBackText}>Voltar</Text>
       </TouchableOpacity>
       <View style={styles.card}>
-        <Image source={demoAvatar} accessibilityLabel="Foto de perfil genérica do professor" style={styles.profileAvatarLarge} />
-        <Text style={styles.heading}>{demoProfessor.name}</Text>
-        <Text style={styles.stageChip}>{demoProfessor.role}</Text>
-        <Text style={styles.paragraph}>{demoProfessor.bio}</Text>
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.title}>Foto do perfil</Text>
-        <Text style={styles.paragraph}>Imagem genérica e offline. Quando o professor usar a versão clínica, poderá enviar a própria foto; a demonstração não grava nem envia arquivos.</Text>
-        <Text style={styles.warning}>{demoNotice}</Text>
+        <Image source={demoAvatar} accessibilityLabel="Foto de perfil do professor" style={styles.profileAvatarLarge} />
+        <Text style={styles.heading}>Professor responsável</Text>
+        <Text style={styles.stageChip}>FISIOTERAPEUTA</Text>
+        
       </View>
     </>;
   }
   return <>
     <Text style={styles.heading}>Ajustes</Text>
-    <Text style={styles.description}>Preferências de visualização da demonstração.</Text>
+    <Text style={styles.description}>Personalize a experiência de uso.</Text>
     <View style={styles.card}>
       <Text style={styles.title}>Aparência</Text>
       <Text style={styles.paragraph}>Tema atual: {scheme === 'dark' ? 'escuro' : 'claro'}.</Text>
@@ -540,26 +519,20 @@ function Content({
       </TouchableOpacity>
     </View>
     <View style={styles.card}>
-      <Text style={styles.title}>Modo demonstração</Text>
-      <Text style={styles.paragraph}>Esta experiência usa apenas dados informados nesta sessão. Não há banco clínico, SQLCipher, serviços externos nem armazenamento de registros reais.</Text>
-      <Text style={styles.warning}>{demoNotice}</Text>
-    </View>
-    <View style={styles.card}>
       <Text style={styles.title}>Backup e restauração</Text>
-      <Text style={styles.paragraph}>Indisponíveis na demonstração, assim como na versão atual do aplicativo.</Text>
+      <Text style={styles.paragraph}>A exportação e a restauração ainda não estão disponíveis.</Text>
       <View style={styles.quickLinks}>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: true }} disabled
           style={[styles.secondaryButton, { opacity: 0.5 }]}>
           <Text style={styles.secondaryTitle}>Exportar backup (indisponível)</Text>
-          <Text style={styles.secondaryText}>Nenhum dado é gravado pela demo</Text>
+          <Text style={styles.secondaryText}>Indisponível no momento</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: true }} disabled
           style={[styles.secondaryButton, { opacity: 0.5 }]}>
           <Text style={styles.secondaryTitle}>Restaurar backup (indisponível)</Text>
-          <Text style={styles.secondaryText}>Somente após validação clínica</Text>
+          <Text style={styles.secondaryText}>Disponível em uma próxima atualização</Text>
         </TouchableOpacity>
       </View>
-      <Text style={styles.note}>Não registre dados reais de pacientes nesta demonstração.</Text>
     </View>
   </>;
 }
@@ -839,12 +812,8 @@ function DemoShell() {
           <Image source={originalMark} accessibilityLabel="Logo oficial Ari Sten" resizeMode="contain" style={styles.brandLogo} />
           <View><Text style={styles.brandName}>Ari Sten</Text><Text style={styles.brandCaption}>AVALIAÇÃO CLÍNICA</Text></View>
         </View>
-        <View style={styles.demoSidebarBadge} accessibilityRole="text">
-          <Text style={styles.demoSidebarBadgeText}>MODO DEMONSTRAÇÃO</Text>
-        </View>
         {demoNavigation.map(item => <NavButton key={item.id} {...item}
           selected={isNavSelected(selectedScreen, item.id)} onPress={setScreen} styles={styles} />)}
-        <Text style={styles.sidebarFooter}>OFFLINE • DADOS FICTÍCIOS{'\n'}Nenhum registro clínico real</Text>
       </View> : null}
       <View style={styles.content}>
         {!wide && <View style={styles.topbar}>
@@ -872,9 +841,6 @@ function DemoShell() {
         <ScrollView ref={scrollRef} onScroll={handleScroll} scrollEventThrottle={16}
           onLayout={handleViewportLayout} onContentSizeChange={handleContentSizeChange}
           contentContainerStyle={styles.scroll} scrollEnabled={!drawingActive}>
-          <View style={styles.demoBanner} accessibilityRole="text">
-            <Text style={styles.demoBannerText}>MODO DEMONSTRAÇÃO • DADOS FICTÍCIOS</Text>
-          </View>
           <Animated.View style={{ opacity: fade, gap: wide ? 22 : 18 }} onLayout={handleContentLayout}>
             <Content screen={screen} scheme={scheme} styles={styles} answers={answers}
               setAnswers={setAnswers} setScreen={setScreen} setOverride={setOverride}

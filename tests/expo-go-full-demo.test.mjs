@@ -69,19 +69,19 @@ test('screen changes use a short fade without remounting the input tree', () => 
   assert.match(demo, /useEffect\(\(\) => \{[\s\S]*?\}, \[screen, fade\]\)/);
 });
 
-test('demo mode is visibly announced on every layout', () => {
-  assert.match(demo, /MODO DEMONSTRAÇÃO/);
-  assert.match(demo, /DADOS FICTÍCIOS/);
-  assert.match(demo, /demoBanner/);
-  assert.match(demo, /demoSidebarBadge/);
-  assert.match(demo, /Nenhum registro clínico real/);
+test('production-style preview hides demo notices while remaining isolated', () => {
+  assert.doesNotMatch(demo, /MODO DEMONSTRAÇÃO|DADOS FICTÍCIOS|demoBanner|demoSidebarBadge|Nenhum registro clínico real/);
+  assert.match(demo, /useState<DemoPatientRecord\[\]>\(\[\]\)/);
+  assert.match(demo, /useState<DemoHistoryEntry\[\]>\(\[\]\)/);
+  assert.doesNotMatch(demo, /AsyncStorage|SecureStore|expo-sqlite|localStorage|sessionStorage|indexedDB|fetch\s*\(/);
+  assert.match(demo, /disponível durante esta sessão/);
 });
 
 test('patients and history start empty and are built only in this session', () => {
   assert.doesNotMatch(data, /demoPatients|Paciente Fictício|Data ilustrativa/);
   assert.match(data, /export interface DemoPatientRecord/);
   assert.match(data, /export interface DemoHistoryEntry/);
-  assert.match(data, /Não informe dados reais de pacientes/);
+  assert.doesNotMatch(data, /Não informe dados reais de pacientes/);
   assert.doesNotMatch(data, /new Date|Date\.now|Math\.random/);
   assert.doesNotMatch(data, /CPF|telefone|email@/i);
   assert.match(demo, /useState<DemoPatientRecord\[\]>\(\[\]\)/);
@@ -94,7 +94,7 @@ test('patients tab starts empty with a prominent new patient action', () => {
   assert.match(demo, /Nenhum paciente cadastrado/);
   assert.match(demo, /onPress=\{onNewPatient\}/);
   assert.doesNotMatch(demo, /Lista ilustrativa de pacientes fictícios/);
-  assert.match(demo, /NENHUM DADO É GRAVADO/);
+  assert.doesNotMatch(demo, /NENHUM DADO É GRAVADO|MODO DEMONSTRAÇÃO|DADOS FICTÍCIOS/);
 });
 
 test('finishing registration creates a local patient and starts the remaining assessment', () => {
@@ -143,10 +143,8 @@ test('profile bubble opens a fictional profile screen with a back action', () =>
   assert.match(demo, /onBack=\{\(\) => setScreen\(profileReturn\)\}/);
   assert.match(demo, /accessibilityLabel="Voltar"/);
   assert.match(demo, /name="arrow-back"/);
-  assert.match(demo, /demoProfessor\.name/);
-  assert.match(demo, /demoProfessor\.role/);
-  assert.match(data, /demoProfessor: DemoProfessor/);
-  assert.match(data, /Professor Fictício/);
+  assert.match(demo, /<Text style=\{styles\.heading\}>Professor responsável<\/Text>/);
+  assert.match(demo, /<Text style=\{styles\.stageChip\}>FISIOTERAPEUTA<\/Text>/);
 });
 
 test('demo reuses shared previews and preserves the 12-module staging', () => {

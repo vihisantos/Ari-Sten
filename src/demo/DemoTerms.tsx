@@ -5,12 +5,6 @@ import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { canFinishTerms } from './patient-flow';
 import { demoResearchTerms } from './research-terms';
 
-const statements = [
-  'Esta demonstração não gera laudo, diagnóstico, escore nem prontuário.',
-  'As respostas ficam apenas na memória e desaparecem ao fechar o aplicativo.',
-  'Nenhum dado é enviado para banco, arquivo ou serviço externo.',
-] as const;
-
 /** Closing step shown after the last selected module. */
 export function DemoTerms({
   scheme,
@@ -49,22 +43,14 @@ export function DemoTerms({
         <Text style={styles.eyebrow}>ETAPA FINAL</Text>
         <Text style={styles.heading}>Termos e encerramento</Text>
         <Text style={styles.description}>
-          Confira as condições desta demonstração antes de concluir a avaliação de {patientName ?? 'este paciente'}.
+          Confira os documentos de referência relacionados à avaliação de {patientName ?? 'este paciente'}.
         </Text>
       </View>
     </View>
 
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>O que esta avaliação não faz</Text>
-      {statements.map(statement => <View key={statement} style={styles.statement}>
-        <Ionicons name="checkmark-circle-outline" size={18} color={theme.primary} importantForAccessibility="no" />
-        <Text style={styles.statementText}>{statement}</Text>
-      </View>)}
-    </View>
-
-    <View style={styles.card}>
       <Text style={styles.cardTitle}>Documentos de referência</Text>
-      <Text style={styles.statementText}>Prévia da transcrição original. Nenhum aceite, assinatura ou documento pessoal é coletado aqui. Na pesquisa real, o consentimento e o assentimento aplicável devem ser obtidos antes da coleta, conforme o protocolo aprovado. Confira os fac-símiles e a versão aprovada antes de usar.</Text>
+      <Text style={styles.statementText}>Confira os documentos de referência e confirme a leitura.</Text>
       {demoResearchTerms.map(term => <View key={term.id} style={styles.documentCard}>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: expanded === term.id }}
           onPress={() => setExpanded(current => current === term.id ? null : term.id)} style={styles.documentHeader}>
@@ -85,13 +71,13 @@ export function DemoTerms({
         onPress={() => toggle(0)} style={styles.checkboxRow}>
         <Ionicons name={confirmations[0] ? 'checkbox-outline' : 'square-outline'} size={22}
           color={theme.primary} importantForAccessibility="no" />
-        <Text style={styles.checkboxText}>Entendi que não há laudo, escore nem registro clínico.</Text>
+        <Text style={styles.checkboxText}>Li e compreendi os documentos apresentados.</Text>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: confirmations[1] }}
         onPress={() => toggle(1)} style={styles.checkboxRow}>
         <Ionicons name={confirmations[1] ? 'checkbox-outline' : 'square-outline'} size={22}
           color={theme.primary} importantForAccessibility="no" />
-        <Text style={styles.checkboxText}>Confirmo que informei apenas dados fictícios nesta sessão.</Text>
+        <Text style={styles.checkboxText}>Confirmo que as informações apresentadas foram revisadas.</Text>
       </TouchableOpacity>
     </View>
 

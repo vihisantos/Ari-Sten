@@ -25,9 +25,6 @@ export interface DemoHistoryEntry {
   state: string;
 }
 
-export const demoNotice =
-  'Não informe dados reais de pacientes. O nome e as respostas ficam apenas na memória desta demonstração e desaparecem ao fechar o app.';
-
 export interface DemoProfessor {
   name: string;
   role: string;
@@ -36,7 +33,7 @@ export interface DemoProfessor {
 
 /** Identity used only by the demo profile bubble and profile screen. */
 export const demoProfessor: DemoProfessor = {
-  name: 'Professor Fictício',
-  role: 'Fisioterapeuta • somente demonstração',
-  bio: 'Perfil ilustrativo para mostrar a navegação. Nenhuma informação aqui corresponde a uma pessoa real.',
+  name: 'Professor responsável',
+  role: 'Fisioterapeuta',
+  bio: 'Perfil profissional do responsável pelas avaliações.',
 };

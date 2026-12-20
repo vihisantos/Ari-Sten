@@ -41,13 +41,12 @@ test('web QA is static, local-only and clearly distinguishes PBKDF2 from Argon2i
   assert.doesNotMatch(crypto, /fetch\s*\(|localStorage|sessionStorage|indexedDB/);
 });
 
-test('GitHub Pages app opens the full synthetic demo with an explicit entry action', () => {
+test('GitHub Pages opens the app shell directly without a second entry screen', () => {
   const entry = readFileSync(new URL('../AppExpoGo.tsx', import.meta.url), 'utf8');
   const webAdapter = readFileSync(new URL('../src/db/silhouettes-demo.web.ts', import.meta.url), 'utf8');
   const appConfig = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
-  assert.match(entry, /Entrar no sistema/);
-  assert.match(entry, /<AppDemo \/>/);
-  assert.match(entry, /ari-sten-mark-original\.png/);
+  assert.match(entry, /return <AppDemo \/>/);
+  assert.doesNotMatch(entry, /Entrar no sistema|LocalAccessGate|authenticateWithAndroid|createLocalSession/);
   assert.doesNotMatch(entry, /LocalAccessGate|authenticateWithAndroid|createLocalSession/);
   assert.doesNotMatch(webAdapter, /expo-sqlite|localStorage|sessionStorage|indexedDB|fetch\s*\(/);
   assert.equal(appConfig.expo.web.output, 'single');

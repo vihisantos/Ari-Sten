@@ -61,7 +61,6 @@ import { sociodemographicPresentation } from './question-presentation';
 import { remainingDemoSections } from './remaining-modules';
 
 const developmentModules = new Set<string>();
-const fictionalHelper = 'Resposta fictícia. Nada é salvo; não informe dados reais.';
 
 export function buildSections(moduleId: string): DemoSection[] {
   if (moduleId === 'sociodemografico') {
@@ -99,7 +98,7 @@ export function buildSections(moduleId: string): DemoSection[] {
           id: ageSection.id,
           label: 'Grupo etário',
           options: charlsonAgeGroups.map(group => group.label),
-          helper: 'Alternativas mantidas exatamente como transcritas. Nenhuma pontuação é calculada.',
+          helper: 'Selecione a alternativa correspondente.',
         }],
       },
       {
@@ -123,15 +122,15 @@ export function buildSections(moduleId: string): DemoSection[] {
             id: item.id,
             label: `${item.letter}. ${item.prompt}`,
             options: item.options.map(option => option.text),
-            helper: 'Alternativas originais. Nenhuma pontuação é calculada.',
+            helper: 'Selecione a alternativa correspondente.',
           }
         : {
             kind: 'text' as const,
             id: item.id,
             label: `${item.letter}. ${item.prompt}`,
-            placeholder: 'Somente demonstração',
+            placeholder: 'Digite sua resposta',
             keyboard: 'default' as const,
-            helper: item.notes ? item.notes.join('\n') : fictionalHelper,
+            helper: item.notes ? item.notes.join('\n') : 'Preencha conforme as informações disponíveis.',
           });
     return [
       { id: 'mna-triagem', title: 'Triagem', fields: bySection('Triagem') },
@@ -165,7 +164,7 @@ export function buildSections(moduleId: string): DemoSection[] {
     return sppbPages.map(page => ({
       id: page.id,
       title: `Página ${page.printedPage} — ${page.title}`,
-      caption: 'Páginas originais offline, sem cronometração nem cálculo',
+      caption: 'Páginas do instrumento original',
       fields: [{ kind: 'reference', id: page.id, reference: `sppb:${page.id}` }],
     }));
   }
@@ -173,7 +172,7 @@ export function buildSections(moduleId: string): DemoSection[] {
     return [{
       id: 'silhuetas-demo',
       title: 'Escala de 9 silhuetas',
-      caption: 'Demonstração visual com escolhas fictícias',
+      caption: 'Selecione a silhueta correspondente',
       fields: [{ kind: 'reference', id: 'silhuetas-demo', reference: 'silhuetas' }],
     }];
   }
@@ -407,7 +406,7 @@ export function DemoAssessment({
         <Text style={styles.sectionHeading}>{mnaInterpretation.title}</Text>
         {mnaInterpretation.sourceInstructions.map((line, index) =>
           <Text key={index} style={styles.sectionCaption}>{line}</Text>)}
-        <Text style={styles.development}>Texto original reproduzido. Nenhuma pontuação ou interpretação clínica foi calculada nesta demonstração.</Text>
+        <Text style={styles.development}>Consulte as orientações do instrumento antes de registrar a avaliação.</Text>
       </>;
     }
     if (field.kind === 'interactive') {
