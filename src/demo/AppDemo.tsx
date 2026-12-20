@@ -615,8 +615,11 @@ function DemoShell() {
     const saved = moduleCursors[choice.index] ?? (assessmentCursor.moduleIndex === choice.index ? assessmentCursor : demoCursorAtModule(choice.index));
     const percentage = completedModules.includes(choice.index)
       ? 100
-      : progressFor({ ...saved, moduleIndex: 0 }, buildLayout(buildSections(choice.id), budget), 1);
-    return [choice.id, Math.round(percentage)];
+      : Math.min(99, Math.max(
+        Object.prototype.hasOwnProperty.call(moduleCursors, choice.index) ? 1 : 0,
+        Math.round(progressFor({ ...saved, moduleIndex: 0 }, buildLayout(buildSections(choice.id), budget), 1)),
+      ));
+    return [choice.id, percentage];
   })), [assessmentCursor, moduleCursors, completedModules, budget]);
   const progressInfo = useMemo(() => {
     const module = assessmentModules[assessmentCursor.moduleIndex];
