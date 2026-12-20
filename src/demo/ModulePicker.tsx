@@ -72,8 +72,8 @@ export function ModulePicker({
           </View>
           <Text style={styles.index}>{String(choice.index + 1).padStart(2, '0')}</Text>
         </View>
-        <Text style={styles.cardTitle}>{choice.title}</Text>
-        <Text style={styles.cardCaption}>{choice.caption}</Text>
+        <Text style={styles.cardTitle} numberOfLines={2}>{choice.title}</Text>
+        <Text style={styles.cardCaption} numberOfLines={2}>{choice.caption}</Text>
         <View style={styles.progressMeta}>
           <Text style={styles.progressStatus}>{(moduleProgress[choice.id] ?? 0) >= 100 ? 'Concluído' : (moduleProgress[choice.id] ?? 0) > 0 ? 'Em andamento' : 'Não iniciado'}</Text>
           <Text style={styles.progressPercent}>{Math.round(moduleProgress[choice.id] ?? 0)}%</Text>
@@ -125,8 +125,8 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
       borderWidth: 1,
       borderColor: theme.border,
       borderRadius: 18,
-      padding: 17,
-      gap: 9,
+      padding: wide ? 15 : 10,
+      gap: wide ? 8 : 5,
       minHeight: 0,
       shadowColor: '#000000',
       shadowOffset: { width: 0, height: 2 },
@@ -135,19 +135,19 @@ function makeStyles(theme: ReturnType<typeof getThemeColors>, wide: boolean) {
       elevation: 2,
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    iconBubble: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.background,
+    iconBubble: { width: wide ? 38 : 30, height: wide ? 38 : 30, borderRadius: 10, backgroundColor: theme.background,
       alignItems: 'center', justifyContent: 'center' },
     index: { color: theme.textSecondary, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-    cardTitle: { color: theme.text, fontSize: wide ? 16 : 14, fontWeight: '800' },
-    cardCaption: { color: theme.textSecondary, fontSize: 12, lineHeight: 17 },
+    cardTitle: { color: theme.text, fontSize: wide ? 16 : 13, fontWeight: '800', lineHeight: wide ? 20 : 16 },
+    cardCaption: { color: theme.textSecondary, fontSize: wide ? 12 : 10, lineHeight: wide ? 17 : 13 },
     progressMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' },
-    progressStatus: { color: theme.textSecondary, fontSize: 10, fontWeight: '700' },
-    progressPercent: { color: theme.primary, fontSize: 11, fontWeight: '800' },
+    progressStatus: { color: theme.textSecondary, fontSize: wide ? 10 : 9, fontWeight: '700' },
+    progressPercent: { color: theme.primary, fontSize: 10, fontWeight: '800' },
     progressTrack: { height: 6, borderRadius: 6, overflow: 'hidden', backgroundColor: theme.background },
     progressFill: { height: '100%', borderRadius: 6, backgroundColor: theme.primary },
     cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-    pages: { color: theme.textSecondary, fontSize: 11, fontWeight: '700' },
-    start: { color: theme.primary, fontSize: 11, fontWeight: '800' },
+    pages: { color: theme.textSecondary, fontSize: 9, fontWeight: '700' },
+    start: { color: theme.primary, fontSize: 10, fontWeight: '800' },
     note: { color: theme.textSecondary, fontSize: 13, lineHeight: 20 },
   });
 }
