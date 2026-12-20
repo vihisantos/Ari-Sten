@@ -170,7 +170,7 @@ test('new patient registration reuses the sociodemographic frame flow', () => {
 
 test('diagnoses use distinct clinical icons and an exclusive none option', () => {
   assert.match(presentation, /'Alzheimer ou outro tipo de demência'[\s\S]*?'Depressão'[\s\S]*?'Outro\(s\)'[\s\S]*?'Nenhum'/);
-  assert.match(presentation, /'heart-outline',[\s\S]*?'water-outline',[\s\S]*?'pulse-outline',[\s\S]*?'leaf-outline',[\s\S]*?'brain-outline',[\s\S]*?'sad-outline'/);
+  assert.match(presentation, /'heart-outline',[\s\S]*?'water-outline',[\s\S]*?'pulse-outline',[\s\S]*?'leaf-outline',[\s\S]*?'ribbon-outline',[\s\S]*?'sad-outline'/);
   assert.match(flow, /field\.id === 'socio-q18' \? 'Nenhum' : null/);
 });
 
