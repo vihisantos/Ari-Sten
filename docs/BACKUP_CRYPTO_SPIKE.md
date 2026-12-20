@@ -13,7 +13,7 @@ Avaliar react-native-quick-crypto (RNQC) 1.1.11 com React Native 0.88.2, Nitro M
 - Identidades Android e iOS de QA são separadas das identidades clínicas.
 - O entrypoint QA (`EXPO_PUBLIC_ARI_NATIVE_QA=1`) carrega exclusivamente `CryptoProbeApp`; não monta `App.tsx`, rotas clínicas ou gate de acesso.
 - A tela de probe usa somente payload e senha sintéticos. Não abre banco, SecureStore, CSV, anexos, arquivos ou prontuários e não persiste nem transmite resultados.
-- O CI compila Android e iOS Simulator com a tela QA incluída. Isso comprova integração/compilação, não execução criptográfica em runtime.
+- O CI gera um APK Android standalone pela variante `release` (com bundle JavaScript embutido) e compila iOS Simulator com a tela QA incluída. A compilação comprova integração, não execução criptográfica em runtime.
 
 ## Parâmetros experimentais
 
@@ -23,7 +23,8 @@ Os testes Node usam 8 MiB e uma passagem para acelerar; não validam custo de KD
 
 ## Como executar a validação nativa
 
-1. Gere/instale o development build do perfil QA (não instale sobre o app clínico):
+1. Instale o APK standalone `app-release.apk` do artefato `ari-sten-native-qa-android` do workflow Android Crypto Spike (não instale sobre o app clínico). Não use APK `debug` para este teste: ele pode depender do Metro em execução.
+2. Para desenvolvimento local, use um development build QA com Metro ativo:
    - Android: `ARI_NATIVE_QA=1 EXPO_PUBLIC_ARI_NATIVE_QA=1 npx expo run:android`
    - iOS: `ARI_NATIVE_QA=1 EXPO_PUBLIC_ARI_NATIVE_QA=1 npx expo run:ios`
 2. Abra a tela **Crypto QA Probe** e toque em **Executar testes nativos**.
