@@ -3,6 +3,7 @@ import { BROWSER_QA_ITERATIONS, runBrowserCryptoProbe } from './crypto-probe.mjs
 const browserStatus = document.querySelector('#browser-status');
 const browserDetail = document.querySelector('#browser-detail');
 const runButton = document.querySelector('#run-tests');
+const runLabel = runButton.querySelector('span');
 const progress = document.querySelector('#progress');
 const resultsRoot = document.querySelector('#results');
 const summary = document.querySelector('#summary');
@@ -11,12 +12,12 @@ const secure = window.isSecureContext;
 const supported = Boolean(globalThis.crypto?.subtle && globalThis.crypto?.getRandomValues);
 if (secure && supported) {
   browserStatus.textContent = 'COMPATÍVEL';
-  browserStatus.className = 'pill ok';
+  browserStatus.className = 'status ok';
   browserDetail.textContent = 'Web Crypto API disponível em contexto seguro. Os testes locais estão liberados.';
   runButton.disabled = false;
 } else {
   browserStatus.textContent = 'INDISPONÍVEL';
-  browserStatus.className = 'pill fail';
+  browserStatus.className = 'status fail';
   browserDetail.textContent = !secure
     ? 'Esta página precisa ser aberta por HTTPS ou localhost para acessar a Web Crypto API.'
     : 'Este navegador não oferece os recursos criptográficos necessários.';
@@ -40,7 +41,7 @@ function renderResult(result) {
 
 runButton.addEventListener('click', async () => {
   runButton.disabled = true;
-  runButton.textContent = 'Executando…';
+  runLabel.textContent = 'Executando…';
   progress.hidden = false;
   resultsRoot.replaceChildren();
   summary.hidden = true;
@@ -64,6 +65,6 @@ runButton.addEventListener('click', async () => {
   } finally {
     progress.hidden = true;
     runButton.disabled = false;
-    runButton.textContent = 'Executar novamente';
+    runLabel.textContent = 'Executar novamente';
   }
 });
