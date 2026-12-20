@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { answeredProgressForSections } from '../src/demo/assessment-flow.ts';
 import { URL } from 'node:url';
 import {
-  answeredProgressForSections,
   demoCursorAtModule,
   firstDemoCursor,
   resolveStrokes,
