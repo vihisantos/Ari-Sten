@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as crypto from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import { createCryptoSpike } from '../src/backup/crypto-spike-core.ts';
+import { createCryptoSpike, toQuickCryptoArgon2Parameters } from '../src/backup/crypto-spike-core.ts';
 
 const testParameters = { memoryKiB: 8_192, passes: 1, parallelism: 1 };
 const provider = {
@@ -123,4 +123,18 @@ test('preserves password bytes after an embedded NUL byte', async () => {
 
   assert.deepEqual(await harness.decryptProbe('prefix\0suffix', envelope), plaintext);
   await assert.rejects(harness.decryptProbe('prefix', envelope), /authentication failed/);
+});
+
+test('maps core Argon2 parameters to the react-native-quick-crypto API contract', () => {
+  const message = Buffer.from('synthetic password');
+  const salt = Buffer.alloc(16, 3);
+  const mapped = toQuickCryptoArgon2Parameters({
+    message, nonce: salt, memory: 65_536, passes: 3, parallelism: 4, tagLength: 32,
+  });
+  assert.deepEqual(mapped, {
+    pass: message, salt, memoryCost: 65_536, timeCost: 3, parallelism: 4, hashLength: 32,
+  });
+  for (const key of ['message', 'nonce', 'memory', 'passes', 'tagLength']) {
+    assert.equal(key in mapped, false);
+  }
 });
