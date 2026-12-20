@@ -38,7 +38,6 @@ import {
 } from './assessment-progress';
 import { ModulePicker } from './ModulePicker';
 import {
-  demoProfessor,
   type DemoAnswers,
   type DemoHistoryEntry,
   type DemoPatientRecord,
