@@ -93,3 +93,56 @@ export const mnaSource = {
   verifiedAgainstFacsimile: false,
   clinicalScoringEnabled: false,
 } as const;
+
+
+/** Pontuação da triagem conforme as regras fornecidas para o Ari Sten. */
+export type MnaScreeningAnswer = {
+  appetite: 0 | 1 | 2;
+  weightLoss: 0 | 1 | 2 | 3;
+  mobility: 0 | 1 | 2;
+  acuteStress: 0 | 2;
+  neuropsychological: 0 | 1 | 2;
+};
+
+export function scoreMnaBmi(weightKg: number, heightCm: number): 0 | 1 | 2 | 3 {
+  if (!Number.isFinite(weightKg) || !Number.isFinite(heightCm) || weightKg <= 0 || heightCm <= 0) {
+    throw new Error('Peso e altura válidos são necessários para calcular o IMC.');
+  }
+  const heightM = heightCm / 100;
+  const bmi = weightKg / (heightM * heightM);
+  if (bmi < 19) return 0;
+  if (bmi < 21) return 1;
+  if (bmi < 23) return 2;
+  return 3;
+}
+
+export function scoreMnaScreening(
+  answers: MnaScreeningAnswer,
+  weightKg: number,
+  heightCm: number,
+): number {
+  const values = Object.values(answers);
+  if (values.some(value => !Number.isInteger(value) || value < 0) ||
+      answers.appetite > 2 || answers.weightLoss > 3 || answers.mobility > 2 ||
+      answers.acuteStress > 2 || answers.neuropsychological > 2) {
+    throw new Error('Resposta de triagem inválida.');
+  }
+  return values.reduce((total, value) => total + value, 0) + scoreMnaBmi(weightKg, heightCm);
+}
+
+export function classifyMnaScreening(score: number): 'normal' | 'risk' | 'malnourished' {
+  if (!Number.isFinite(score) || score < 0 || score > 14) {
+    throw new Error('Pontuação da triagem deve estar entre 0 e 14.');
+  }
+  if (score >= 12) return 'normal';
+  if (score >= 8) return 'risk';
+  return 'malnourished';
+}
+
+/** A avaliação global só é oferecida quando a triagem fica em 11 pontos ou menos. */
+export function shouldOfferMnaGlobalAssessment(screeningScore: number): boolean {
+  if (!Number.isFinite(screeningScore) || screeningScore < 0 || screeningScore > 14) {
+    throw new Error('Pontuação da triagem deve estar entre 0 e 14.');
+  }
+  return screeningScore <= 11;
+}
