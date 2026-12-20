@@ -18,6 +18,7 @@ export default tseslint.config(
     languageOptions: {
       globals: {
         document: 'readonly',
+        TextEncoder: 'readonly',
         performance: 'readonly',
         window: 'readonly',
       },
