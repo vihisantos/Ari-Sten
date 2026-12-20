@@ -43,6 +43,19 @@ test('single choice replaces the value and multiple choice toggles both directio
   assert.deepEqual(before.check, ['op1']);
 });
 
+test('Nenhum is exclusive in the known-diagnoses checklist and can be cleared', () => {
+  const diagnoses = { kind: 'check', id: 'socio-q18', label: 'Diagnósticos', options: ['Hipertensão', 'Diabetes', 'Nenhum'], helper: 'demo' };
+  const selectedNone = toggleChoiceAnswer({}, diagnoses, 'Nenhum');
+  assert.deepEqual(selectedNone['socio-q18'], ['Nenhum']);
+  const selectedDiagnosis = toggleChoiceAnswer(selectedNone, diagnoses, 'Diabetes');
+  assert.deepEqual(selectedDiagnosis['socio-q18'], ['Diabetes']);
+  const selectedMultiple = toggleChoiceAnswer(selectedDiagnosis, diagnoses, 'Hipertensão');
+  assert.deepEqual(selectedMultiple['socio-q18'], ['Diabetes', 'Hipertensão']);
+  const cleared = toggleChoiceAnswer(selectedMultiple, diagnoses, 'Nenhum');
+  assert.deepEqual(cleared['socio-q18'], ['Nenhum']);
+  assert.deepEqual(toggleChoiceAnswer(cleared, diagnoses, 'Nenhum')['socio-q18'], []);
+});
+
 test('field weights keep heavy original references and long checklists on their own frame', () => {
   assert.equal(fieldWeight(text('a')), 1);
   assert.equal(fieldWeight(radio('b', 4)), 1);
