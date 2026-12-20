@@ -40,6 +40,7 @@ export type DemoIconName =
   | 'leaf-outline'
   | 'brain-outline'
   | 'sad-outline'
+  | 'close-circle-outline'
   | 'ribbon-outline'
   | 'school-outline'
   | 'star-outline'
