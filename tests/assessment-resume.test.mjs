@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
 import {
+  answeredProgressForSections,
   demoCursorAtModule,
   firstDemoCursor,
   resolveStrokes,
@@ -21,6 +22,22 @@ test('session cursor helpers start a module without mutating the resumed positio
   const resumed = { moduleIndex: 4, sectionIndex: 2, pageIndex: 1 };
   assert.deepEqual(demoCursorAtModule(7), { moduleIndex: 7, sectionIndex: 0, pageIndex: 0 });
   assert.deepEqual(resumed, { moduleIndex: 4, sectionIndex: 2, pageIndex: 1 });
+});
+
+test('module percentage counts answered questions and only active conditional follow-ups', () => {
+  const otherField = { kind: 'text', id: 'other-detail', label: 'Outro diagnóstico', placeholder: '', keyboard: 'default', helper: '' };
+  const sections = [{
+    id: 'diagnoses',
+    title: 'Diagnósticos',
+    fields: [
+      { kind: 'text', id: 'name', label: 'Nome', placeholder: '', keyboard: 'default', helper: '' },
+      { kind: 'check', id: 'diagnoses', label: 'Diagnósticos', options: ['Nenhum', 'Outro(s)'], helper: '',
+        reveals: [{ option: 'Outro(s)', field: otherField }] },
+    ],
+  }];
+  assert.equal(answeredProgressForSections(sections, { name: 'Paciente', diagnoses: ['Nenhum'] }), 100);
+  assert.equal(answeredProgressForSections(sections, { name: 'Paciente', diagnoses: ['Outro(s)'] }), 67);
+  assert.equal(answeredProgressForSections(sections, { name: 'Paciente', diagnoses: ['Outro(s)'], 'other-detail': 'Asma' }), 100);
 });
 
 test('drawings merge by exercise key and accept functional updates', () => {
@@ -54,7 +71,7 @@ test('new patient, new module and restart clear progress; returning to a tab doe
   assert.match(shell, /function openNewPatient\(\)[\s\S]*?setRegistrationCursor\(firstDemoCursor\)[\s\S]*?setAssessmentCursor\(firstDemoCursor\)[\s\S]*?setDrawings\(\{\}\)/);
   assert.match(shell, /function chooseModule\(index: number\)[\s\S]*?const resumeCursor = moduleCursors\[index\] \?\? demoCursorAtModule\(index\)[\s\S]*?setAssessmentCursor\(resumeCursor\)[\s\S]*?setDrawings\(\{\}\)/);
   assert.match(shell, /function finishRegistration[\s\S]*?setAssessmentCursor\(firstDemoCursor\)[\s\S]*?setDrawings\(\{\}\)/);
-  assert.match(shell, /function restartAssessment\(\)[\s\S]*?setAssessmentCursor\(demoCursorAtModule\(assessmentStartModule\)\)[\s\S]*?setModuleCursors\(\{\}\)[\s\S]*?setCompletedModules\(\[\]\)[\s\S]*?setDrawings\(\{\}\)/);
+  assert.match(shell, /function restartAssessment\(\)[\s\S]*?setAssessmentCursor\(demoCursorAtModule\(assessmentStartModule\)\)[\s\S]*?setModuleCursors\(\{\}\)[\s\S]*?setDrawings\(\{\}\)/);
 });
 
 test('DemoAssessment renders the session cursor instead of owning one', () => {
