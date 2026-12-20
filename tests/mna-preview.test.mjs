@@ -1,4 +1,5 @@
-import test from 'node:test';\nimport { scoreMnaBmi, scoreMnaScreening, classifyMnaScreening, shouldOfferMnaGlobalAssessment } from '../src/assessment/mna.ts';
+import test from 'node:test';
+import { scoreMnaBmi, scoreMnaScreening, classifyMnaScreening, shouldOfferMnaGlobalAssessment } from '../src/assessment/mna.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
