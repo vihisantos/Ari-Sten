@@ -16,6 +16,7 @@ import { sppbPages } from '../assessment/sppb';
 import { whoqolOldQuestions } from '../assessment/whoqol-old';
 import { mnaItems, mnaInterpretation } from '../assessment/mna';
 import { charlsonSections } from '../assessment/charlson';
+import { ageFromBirthDate } from '../demo/patient-flow';
 import { mocaSections } from '../assessment/moca';
 import { demoOptions, demoMultiSelect } from '../assessment/demo-options';
 import { clearDemoSession, loadDemoSnapshot, saveDemoAnswer, saveDemoCursor } from '../db/sociodemographic-demo';
