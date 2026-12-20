@@ -32,7 +32,8 @@ export function MnaPreview({ scheme, itemId }: { scheme: ColorScheme; itemId: st
         <Text style={styles.score}>{option.score}</Text>
         <Text style={styles.body}>{option.text}</Text>
       </View>)}
-      {item.id === 'mna-f' ? <Text style={styles.caption}>Pontuação calculada automaticamente com o peso e a altura cadastrados.</Text> : null}\n      {(item.notes ?? []).map((note, index) => <View key={index} style={styles.line}>
+      {item.id === 'mna-f' ? <Text style={styles.caption}>Pontuação calculada automaticamente com o peso e a altura cadastrados.</Text> : null}
+      {(item.notes ?? []).map((note, index) => <View key={index} style={styles.line}>
         <Text style={styles.body}>{note}</Text>
       </View>)}
     </> : <>
