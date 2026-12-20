@@ -570,6 +570,7 @@ function DemoShell() {
   const [registrationCursor, setRegistrationCursor] = useState<DemoCursor>(firstDemoCursor);
   const [assessmentCursor, setAssessmentCursor] = useState<DemoCursor>(firstDemoCursor);
   const [moduleCursors, setModuleCursors] = useState<Record<number, DemoCursor>>({});
+  const [completedModules, setCompletedModules] = useState<number[]>([]);
   const [drawings, setDrawings] = useState<DemoDrawings>({});
   const scrollRef = useRef<ScrollViewInstance>(null);
   const savedScrollY = useRef(0);
@@ -584,11 +585,11 @@ function DemoShell() {
   const inProgress = Boolean(currentPatient && assessmentStarted && !assessmentDone);
   const moduleProgress = useMemo(() => Object.fromEntries(demoModuleChoices.map(choice => {
     const saved = moduleCursors[choice.index] ?? (assessmentCursor.moduleIndex === choice.index ? assessmentCursor : demoCursorAtModule(choice.index));
-    const percentage = assessmentCursor.moduleIndex > choice.index
+    const percentage = completedModules.includes(choice.index)
       ? 100
       : progressFor({ ...saved, moduleIndex: 0 }, buildLayout(buildSections(choice.id), budget), 1);
     return [choice.id, Math.round(percentage)];
-  })), [assessmentCursor, moduleCursors, budget]);
+  })), [assessmentCursor, moduleCursors, completedModules, budget]);
   const progressInfo = useMemo(() => {
     const module = assessmentModules[assessmentCursor.moduleIndex];
     if (!module) return null;
@@ -725,6 +726,7 @@ function DemoShell() {
     setRegistrationCursor(firstDemoCursor);
     setAssessmentCursor(firstDemoCursor);
     setModuleCursors({});
+    setCompletedModules([]);
     setDrawings({});
     setAssessmentStarted(false);
     resetScroll();
@@ -763,6 +765,7 @@ function DemoShell() {
     setAssessmentStartModule(0);
     setAssessmentCursor(firstDemoCursor);
     setModuleCursors({});
+    setCompletedModules([]);
     setDrawings({});
     setAssessmentDone(false);
     setAssessmentStarted(false);
@@ -772,11 +775,21 @@ function DemoShell() {
   }
 
   function updateAssessmentCursor(update: React.SetStateAction<DemoCursor>) {
-    setAssessmentCursor(current => {
-      const next = typeof update === 'function' ? update(current) : update;
-      setModuleCursors(saved => ({ ...saved, [next.moduleIndex]: next }));
-      return next;
-    });
+    const next = typeof update === 'function' ? update(assessmentCursor) : update;
+    const currentModule = demoModuleChoices[assessmentCursor.moduleIndex];
+    if (currentModule && next.moduleIndex === assessmentCursor.moduleIndex + 1) {
+      const currentLayouts = buildLayout(buildSections(currentModule.id), budget);
+      const lastSection = currentLayouts[currentLayouts.length - 1];
+      const wasAtModuleEnd = assessmentCursor.sectionIndex === currentLayouts.length - 1
+        && assessmentCursor.pageIndex === (lastSection?.pages.length ?? 1) - 1;
+      if (wasAtModuleEnd) {
+        setCompletedModules(completed => completed.includes(assessmentCursor.moduleIndex)
+          ? completed
+          : [...completed, assessmentCursor.moduleIndex]);
+      }
+    }
+    setAssessmentCursor(next);
+    setModuleCursors(saved => ({ ...saved, [next.moduleIndex]: next }));
   }
 
   function chooseModule(index: number) {
@@ -788,6 +801,7 @@ function DemoShell() {
     setAssessmentStartModule(index);
     setAssessmentCursor(resumeCursor);
     setModuleCursors(saved => ({ ...saved, [index]: resumeCursor }));
+    setCompletedModules(completed => completed.filter(moduleIndex => moduleIndex !== index));
     setDrawings({});
     setAssessmentDone(false);
     setAssessmentStarted(true);
