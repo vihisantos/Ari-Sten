@@ -17,7 +17,7 @@ test('document preview does not replace fictional confirmations or collect perso
   const ui = readFileSync(new URL('../src/demo/DemoTerms.tsx', import.meta.url), 'utf8');
   assert.match(ui, /demoResearchTerms\.map/);
   assert.match(ui, /term\.pages\.map/);
-  assert.match(ui, /antes da coleta/);
+  assert.match(ui, /Revise os documentos antes de concluir/);
   assert.match(ui, /canFinishTerms\(confirmations\)/);
   assert.doesNotMatch(ui, /TextInput|SecureStore|AsyncStorage|saveConsent/);
 });
