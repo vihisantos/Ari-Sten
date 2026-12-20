@@ -131,7 +131,7 @@ export function overallProgress(modules: readonly AssessmentModule[], statuses: 
   };
 }
 
-/** Ir à primeira pendência do módulo sem converter itens pulados em respondidos. */
+/** Retoma pela primeira pergunta pendente; itens pulados permanecem pendentes até serem respondidos ou marcados como N/A. */
 export function firstPendingInModule(
   module: AssessmentModule, statuses: StatusMap,
 ): AssessmentCursor | null {
