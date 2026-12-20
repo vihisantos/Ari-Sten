@@ -87,7 +87,7 @@ export async function runBrowserCryptoProbe({
       truncatedKey = await deriveAesKey(cryptoApi.subtle, 'ari-prefix', envelope.salt, iterations);
       const exact = await cryptoApi.subtle.decrypt(
         { name: 'AES-GCM', iv: envelope.iv, additionalData: envelope.additionalData, tagLength: 128 },
-        exactKey,
+        derivedKey,
         envelope.ciphertext,
       );
       new Uint8Array(exact).fill(0);
