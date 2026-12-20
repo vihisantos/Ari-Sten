@@ -122,7 +122,7 @@ export function buildSections(moduleId: string): DemoSection[] {
             id: item.id,
             label: `${item.letter}. ${item.prompt}`,
             options: item.options.map(option => option.text),
-            helper: 'Selecione a alternativa correspondente.'
+            helper: 'Selecione a alternativa correspondente.',
           }
         : {
             kind: 'text' as const,
