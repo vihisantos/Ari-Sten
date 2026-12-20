@@ -870,6 +870,8 @@ function DemoShell() {
     setAssessmentDone(false);
     setAssessmentStarted(false);
     setAssessmentCursor(demoCursorAtModule(assessmentStartModule));
+    setModuleCursors({});
+    setCompletedModules([]);
     setDrawings({});
     resetScroll();
     setScreen('escolher-modulo');
