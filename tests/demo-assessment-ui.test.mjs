@@ -181,7 +181,8 @@ test('module picker uses square progress cards and does not route back to patien
   assert.match(picker, /Progresso dos módulos deste paciente/);
   assert.match(shell, /onBack=\{\(\) => setScreen\('pacientes'\)\}/);
   assert.match(shell, /moduleCursors/);
-  assert.match(shell, /progressFor\(/);
+  assert.match(shell, /const frameCount = layouts\.reduce/);
+  assert.match(shell, /const frameIndex = layouts\.slice/);
   assert.match(shell, /const resumeCursor = moduleCursors\[index\] \?\? demoCursorAtModule\(index\)/);
 });
 
