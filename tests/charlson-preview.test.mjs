@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
+import { charlsonAgeGroupFor } from '../src/assessment/charlson.ts';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const source = read('src/assessment/charlson.ts');
 const ui = read('src/components/CharlsonPreview.tsx');
@@ -32,4 +33,21 @@ test('Charlson reference does not mark diagnoses or calculate a clinical total',
   assert.match(ui, /não calcula pontuação clínica total/);
   assert.doesNotMatch(demo, /charlsonConditions\.map|kind: 'check'[\s\S]{0,160}Condições clínicas/);
   assert.match(nav, /<CharlsonPreview scheme=\{scheme\} age=/);
+});
+
+test('age group helper handles every boundary without manual selection', () => {
+  assert.equal(charlsonAgeGroupFor('49')?.points, 0);
+  assert.equal(charlsonAgeGroupFor('50')?.points, 1);
+  assert.equal(charlsonAgeGroupFor('59')?.points, 1);
+  assert.equal(charlsonAgeGroupFor('60')?.points, 2);
+  assert.equal(charlsonAgeGroupFor('69')?.points, 2);
+  assert.equal(charlsonAgeGroupFor('70')?.points, 3);
+  assert.equal(charlsonAgeGroupFor('79')?.points, 3);
+  assert.equal(charlsonAgeGroupFor('80')?.points, 4);
+  assert.equal(charlsonAgeGroupFor('89')?.points, 4);
+  assert.equal(charlsonAgeGroupFor('90')?.points, 5);
+  assert.equal(charlsonAgeGroupFor('99')?.points, 5);
+  assert.equal(charlsonAgeGroupFor('100'), null);
+  assert.equal(charlsonAgeGroupFor(''), null);
+  assert.equal(charlsonAgeGroupFor('idade inválida'), null);
 });
