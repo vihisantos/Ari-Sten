@@ -40,3 +40,33 @@ test('web QA is static, local-only and clearly distinguishes PBKDF2 from Argon2i
   assert.doesNotMatch(app, /fetch\s*\(|localStorage|sessionStorage|indexedDB/);
   assert.doesNotMatch(crypto, /fetch\s*\(|localStorage|sessionStorage|indexedDB/);
 });
+
+test('GitHub Pages app opens the full synthetic demo with an explicit entry action', () => {
+  const entry = readFileSync(new URL('../AppExpoGo.tsx', import.meta.url), 'utf8');
+  const webAdapter = readFileSync(new URL('../src/db/silhouettes-demo.web.ts', import.meta.url), 'utf8');
+  const appConfig = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
+  assert.match(entry, /Entrar no sistema/);
+  assert.match(entry, /<AppDemo \/>/);
+  assert.match(entry, /ari-sten-mark-original\.png/);
+  assert.doesNotMatch(entry, /LocalAccessGate|authenticateWithAndroid|createLocalSession/);
+  assert.doesNotMatch(webAdapter, /expo-sqlite|localStorage|sessionStorage|indexedDB|fetch\s*\(/);
+  assert.equal(appConfig.expo.web.output, 'single');
+  assert.equal(appConfig.expo.experiments.baseUrl, '/Ari-Sten');
+});
+
+test('standalone crypto page uses the official logo and warm neutral palette', () => {
+  const html = readFileSync(new URL('../qa-web/index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../qa-web/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /ari-sten-mark-original\.png/);
+  assert.match(css, /--page: #f6f2ea/);
+  assert.match(css, /--paper: #fffefc/);
+  assert.doesNotMatch(css, /linear-gradient|radial-gradient/);
+});
+
+test('Pages workflow publishes the built app, nested crypto probe and local logo', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/qa-web-pages.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /expo export --platform web --output-dir dist/);
+  assert.match(workflow, /cp -R qa-web\/\. dist\/crypto\//);
+  assert.match(workflow, /cp assets\/branding\/ari-sten-mark-original\.png dist\/crypto\/ari-sten-mark-original\.png/);
+  assert.match(workflow, /actions\/download-artifact@v4/);
+});
