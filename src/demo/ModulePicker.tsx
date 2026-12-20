@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { demoModuleChoices } from './module-picker';
 
-/** Demo-only step between registration and the assessment itself. */
+/** Module selection step between registration and the assessment itself. */
 export function ModulePicker({
   scheme,
   patientName,
@@ -34,7 +34,7 @@ export function ModulePicker({
       <View style={styles.introText}>
         <Text style={styles.heading}>Por onde vamos começar?</Text>
         <Text style={styles.description}>
-          Escolha o primeiro módulo para {patientName ?? 'este paciente'}. A demonstração segue a ordem original até o último e termina nos termos.
+          Escolha o módulo que deseja aplicar a {patientName ?? 'este paciente'}.
         </Text>
       </View>
     </View>
