@@ -7,11 +7,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Buffer } from 'react-native-quick-crypto';
-import {
-  decryptCryptoProbe,
-  encryptCryptoProbe,
-} from './crypto-spike';
 
 type ProbeResult = {
   name: string;
@@ -20,7 +15,7 @@ type ProbeResult = {
 };
 
 const NUL_PASSWORD = 'ari-prefix\0ari-suffix';
-const PAYLOAD = Buffer.from('ARI STEN NATIVE CRYPTO QA — synthetic payload', 'utf8');
+const PAYLOAD_TEXT = 'ARI STEN NATIVE CRYPTO QA — synthetic payload';
 
 export default function CryptoProbeApp() {
   const [running, setRunning] = useState(false);
@@ -40,17 +35,38 @@ export default function CryptoProbeApp() {
     };
 
     try {
-      let envelope;
+      // Load native modules only after the QA screen is visible. A native
+      // provider initialization failure is shown here instead of killing startup.
+      let crypto: typeof import('./crypto-spike');
+      let nativeCrypto: typeof import('react-native-quick-crypto');
       try {
-        envelope = await encryptCryptoProbe(NUL_PASSWORD, PAYLOAD);
+        [crypto, nativeCrypto] = await Promise.all([
+          import('./crypto-spike'),
+          import('react-native-quick-crypto'),
+        ]);
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        record('Carregamento do provider nativo', 'failed', detail);
+        return;
+      }
+
+      const { encryptCryptoProbe, decryptCryptoProbe } = crypto;
+      const { Buffer } = nativeCrypto;
+      const payload = Buffer.from(PAYLOAD_TEXT, 'utf8');
+      let envelope: import('./crypto-spike-core').CryptoSpikeEnvelope;
+
+      try {
+        envelope = await encryptCryptoProbe(NUL_PASSWORD, payload);
         const plaintext = await decryptCryptoProbe(NUL_PASSWORD, envelope);
-        const matches = plaintext.length === PAYLOAD.length && plaintext.every((byte, index) => byte === PAYLOAD[index]);
+        const matches = plaintext.length === payload.length && plaintext.every((byte, index) => byte === payload[index]);
         plaintext.fill(0);
         if (!matches) throw new Error('Payload divergente no round-trip.');
         record('Argon2id + AES-256-GCM', 'passed', 'Round-trip nativo com payload sintético.');
       } catch (error) {
         record('Argon2id + AES-256-GCM', 'failed', error instanceof Error ? error.message : 'Falha desconhecida.');
         return;
+      } finally {
+        payload.fill(0);
       }
 
       try {
@@ -67,6 +83,8 @@ export default function CryptoProbeApp() {
       } catch {
         record('Autenticação AES-GCM', 'passed', 'Tag adulterada foi rejeitada.');
       }
+    } catch (error) {
+      record('Execução do teste', 'failed', error instanceof Error ? error.message : String(error));
     } finally {
       setElapsedMs(Date.now() - startedAt);
       setRunning(false);
