@@ -51,7 +51,7 @@ export function ModulePicker({
       </TouchableOpacity>
     </View> : null}
 
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar ao cadastro"
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar aos pacientes"
       onPress={onBack} style={styles.back}>
       <Ionicons name="arrow-back" size={18} color={theme.primary} importantForAccessibility="no" />
       <Text style={styles.backText}>Voltar aos pacientes</Text>
