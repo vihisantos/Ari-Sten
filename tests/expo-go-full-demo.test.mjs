@@ -71,8 +71,8 @@ test('screen changes use a short fade without remounting the input tree', () => 
 
 test('production-style preview hides demo notices while remaining isolated', () => {
   assert.doesNotMatch(demo, /MODO DEMONSTRAÇÃO|DADOS FICTÍCIOS|demoBanner|demoSidebarBadge|Nenhum registro clínico real/);
-  assert.match(demo, /useState<DemoPatientRecord\\[\\]>\\(\\[\\]\\)/);
-  assert.match(demo, /useState<DemoHistoryEntry\\[\\]>\\(\\[\\]\\)/);
+  assert.match(demo, /useState<DemoPatientRecord\[\]>\(\[\]\)/);
+  assert.match(demo, /useState<DemoHistoryEntry\[\]>\(\[\]\)/);
   assert.doesNotMatch(demo, /AsyncStorage|SecureStore|expo-sqlite|localStorage|sessionStorage|indexedDB|fetch\s*\(/);
 });
 
