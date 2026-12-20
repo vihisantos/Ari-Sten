@@ -66,11 +66,11 @@ test('pular pergunta não conta como respondida; instrução não conta como per
   assert.equal(overall.completeModules, 0);
 });
 
-test('não aplicável exige permissão; primeira pendência ignora itens pulados', () => {
+test('não aplicável exige permissão; perguntas puladas continuam pendentes na retomada', () => {
   assert.throws(() => resolveStatus(protocol[0].items[1], 'not_applicable'), /não é permitido/);
   assert.equal(resolveStatus(protocol[0].items[0], undefined), 'answered');
-  assert.deepEqual(firstPendingInModule(protocol[0], { a1: 'skipped' }), { moduleId: 'A', itemId: 'a2' });
-  assert.equal(firstPendingInModule(protocol[0], { a1: 'skipped', a2: 'answered' }), null);
+  assert.deepEqual(firstPendingInModule(protocol[0], { a1: 'skipped' }), { moduleId: 'A', itemId: 'a1' });
+  assert.deepEqual(firstPendingInModule(protocol[0], { a1: 'skipped', a2: 'answered' }), { moduleId: 'A', itemId: 'a1' });
 });
 
 test('validação rejeita IDs duplicados e módulos vazios', () => {
@@ -83,10 +83,11 @@ test('validação rejeita IDs duplicados e módulos vazios', () => {
 
 
 test('retomada global escolhe a primeira pendência e trata perguntas puladas como pendentes', () => {
-  const statuses = { 'a1': 'answered', 'a2': 'skipped', 'b1': 'answered' };
+  const statuses = { 'a1': 'answered', 'a2': 'skipped', 'b1': 'answered', 'b2': 'answered' };
   assert.deepEqual(firstPendingCursor(protocol, statuses), { moduleId: 'A', itemId: 'a2' });
   assert.equal(moduleCompletionState(protocol[0], statuses), 'in_progress');
   assert.equal(moduleCompletionState(protocol[1], statuses), 'completed');
+  assert.equal(moduleCompletionState(protocol[0], { a1: 'skipped' }), 'in_progress');
   assert.equal(moduleCompletionState(protocol[0], {}), 'not_started');
   assert.equal(firstPendingCursor(protocol, { a1: 'answered', a2: 'not_applicable', b1: 'answered', b2: 'answered' }), null);
 });
