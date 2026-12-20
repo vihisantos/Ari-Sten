@@ -1,0 +1,62 @@
+name: QA Web · GitHub Pages
+
+on:
+  pull_request:
+    paths:
+      - 'qa-web/**'
+      - 'tests/qa-web.test.mjs'
+      - 'docs/QA_WEB.md'
+      - '.github/workflows/qa-web-pages.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'qa-web/**'
+      - 'tests/qa-web.test.mjs'
+      - 'docs/QA_WEB.md'
+      - '.github/workflows/qa-web-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-web-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: qa-web-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run browser crypto probe tests
+        run: node --test tests/qa-web.test.mjs
+
+  deploy:
+    name: publish-github-pages
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare static site
+        run: |
+          mkdir -p dist
+          cp -R qa-web/. dist/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

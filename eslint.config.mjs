@@ -13,4 +13,15 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ['**/*.{ts,tsx}'], rules: { 'no-undef': 'off' } },
+  {
+    files: ['qa-web/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        TextEncoder: 'readonly',
+        performance: 'readonly',
+        window: 'readonly',
+      },
+    },
+  },
 );
