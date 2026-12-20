@@ -3,12 +3,6 @@ const ITERATIONS = 210_000;
 const PAYLOAD = 'ARI STEN QA WEB — synthetic payload only';
 const PASSWORD = 'ari-prefix\0ari-suffix';
 
-function bytesToBase64(bytes) {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
 async function deriveAesKey(subtle, password, salt, iterations) {
   const material = await subtle.importKey(
     'raw',
@@ -52,14 +46,16 @@ export async function runBrowserCryptoProbe({
   const iv = cryptoApi.getRandomValues(new Uint8Array(12));
   const plaintext = encoder.encode(PAYLOAD);
   let envelope;
+  let derivedKey;
+  let truncatedKey;
 
   try {
     try {
-      const key = await deriveAesKey(cryptoApi.subtle, PASSWORD, salt, iterations);
+      derivedKey = await deriveAesKey(cryptoApi.subtle, PASSWORD, salt, iterations);
       const additionalData = encoder.encode(`ARI-STEN-WEB-QA|1|PBKDF2-SHA256|${iterations}`);
       const ciphertext = await cryptoApi.subtle.encrypt(
         { name: 'AES-GCM', iv, additionalData, tagLength: 128 },
-        key,
+        derivedKey,
         plaintext,
       );
       envelope = {
@@ -73,7 +69,7 @@ export async function runBrowserCryptoProbe({
       };
       const recovered = await cryptoApi.subtle.decrypt(
         { name: 'AES-GCM', iv: envelope.iv, additionalData, tagLength: 128 },
-        key,
+        derivedKey,
         envelope.ciphertext,
       );
       const recoveredBytes = new Uint8Array(recovered);
@@ -88,8 +84,7 @@ export async function runBrowserCryptoProbe({
     }
 
     try {
-      const exactKey = await deriveAesKey(cryptoApi.subtle, PASSWORD, envelope.salt, iterations);
-      const truncatedKey = await deriveAesKey(cryptoApi.subtle, 'ari-prefix', envelope.salt, iterations);
+      truncatedKey = await deriveAesKey(cryptoApi.subtle, 'ari-prefix', envelope.salt, iterations);
       const exact = await cryptoApi.subtle.decrypt(
         { name: 'AES-GCM', iv: envelope.iv, additionalData: envelope.additionalData, tagLength: 128 },
         exactKey,
@@ -113,14 +108,13 @@ export async function runBrowserCryptoProbe({
     }
 
     try {
-      const key = await deriveAesKey(cryptoApi.subtle, PASSWORD, envelope.salt, iterations);
       const tampered = envelope.ciphertext.slice();
       tampered[tampered.length - 1] ^= 0x01;
       let rejected = false;
       try {
         await cryptoApi.subtle.decrypt(
           { name: 'AES-GCM', iv: envelope.iv, additionalData: envelope.additionalData, tagLength: 128 },
-          key,
+          derivedKey,
           tampered,
         );
       } catch {
