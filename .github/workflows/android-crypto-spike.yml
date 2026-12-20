@@ -43,7 +43,7 @@ jobs:
       - name: Verify production autolinking excludes crypto spike
         run: node -e "const c=require('./react-native.config.js'); for (const n of ['react-native-quick-crypto','react-native-nitro-modules','react-native-quick-base64']) { if (c.dependencies[n]?.platforms?.android !== null || c.dependencies[n]?.platforms?.ios !== null) process.exit(1) }"
       - run: ARI_NATIVE_QA=1 npx expo prebuild --platform android --no-install
-      - name: Compile Android development build
+      - name: Compile standalone Android QA APK (release)
         working-directory: android
         shell: bash
         run: |
@@ -51,7 +51,7 @@ jobs:
           # Any compilation or unrelated Gradle error fails immediately.
           for attempt in 1 2 3; do
             set +e
-            ./gradlew :app:assembleDebug --no-daemon --refresh-dependencies 2>&1 | tee /tmp/gradle-build.log
+            ./gradlew :app:assembleRelease --no-daemon --refresh-dependencies 2>&1 | tee /tmp/gradle-build.log
             status=${PIPESTATUS[0]}
             set -e
 
@@ -76,7 +76,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ari-sten-native-qa-android
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
   native-ios:

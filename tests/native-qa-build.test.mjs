@@ -51,3 +51,12 @@ test('demo and production remain isolated', () => {
   assert.equal(profiles.preview.env.EXPO_PUBLIC_ARI_DEMO, '1');
   assert.equal(profiles.production.env.EXPO_PUBLIC_ARI_DEMO, '0');
 });
+
+
+test('Android QA artifact is a standalone release APK, not a Metro-dependent debug build', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/android-crypto-spike.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /:app:assembleRelease/);
+  assert.ok(workflow.includes('android/app/build/outputs/apk/release/app-release.apk'));
+  assert.doesNotMatch(workflow, /:app:assembleDebug/);
+  assert.ok(!workflow.includes('android/app/build/outputs/apk/debug/app-debug.apk'));
+});
