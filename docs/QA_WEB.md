@@ -12,6 +12,10 @@ npx serve .
 
 Opening the HTML directly with `file://` is not supported because Web Crypto requires a secure context.
 
+## Publish with GitHub Actions
+
+The workflow `.github/workflows/qa-web-pages.yml` runs the browser probe tests on pull requests. After changes reach `main`, it publishes the static files through GitHub Actions to **GitHub Pages** (no Vercel project, external hosting service, backend, or secrets required). The repository must have GitHub Pages configured to use **GitHub Actions** as its build/deployment source. The published page is served from the repository's GitHub Pages URL.
+
 ## What it validates
 
 - Browser Web Crypto availability.
