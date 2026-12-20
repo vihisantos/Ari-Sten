@@ -155,6 +155,32 @@ export function revealedFields(field: DemoField, answers: DemoAnswers): DemoFiel
     .map(reveal => reveal.field);
 }
 
+/** Percentage of questions answered in the visible path, including active follow-ups. */
+export function answeredProgressForSections(
+  sections: readonly DemoSection[],
+  answers: DemoAnswers,
+  drawings: Record<string, readonly unknown[]> = {},
+): number {
+  let total = 0;
+  let answered = 0;
+  const visit = (field: DemoField) => {
+    if (field.kind === 'reference') return;
+    total += 1;
+    const value = answers[field.id];
+    const hasAnswer = field.kind === 'interactive'
+      ? (drawings[field.id]?.length ?? 0) > 0
+      : typeof value === 'string'
+        ? value.trim().length > 0
+        : Array.isArray(value) && value.length > 0;
+    if (hasAnswer) answered += 1;
+    if (field.kind === 'radio' || field.kind === 'check') {
+      revealedFields(field, answers).forEach(visit);
+    }
+  };
+  sections.forEach(section => section.fields.forEach(visit));
+  return total === 0 ? 0 : Math.round((answered / total) * 100);
+}
+
 /**
  * Relative rendering cost. Long checklists and original references are kept
  * alone so a frame never requires excessive scrolling. Infinity means "own page".
