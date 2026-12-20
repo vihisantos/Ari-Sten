@@ -43,14 +43,14 @@ export function DemoTerms({
         <Text style={styles.eyebrow}>ETAPA FINAL</Text>
         <Text style={styles.heading}>Termos e encerramento</Text>
         <Text style={styles.description}>
-          Revise os documentos antes de concluir a avaliação de {patientName ?? 'este paciente'}.
+          Confira os documentos de referência relacionados à avaliação de {patientName ?? 'este paciente'}.
         </Text>
       </View>
     </View>
 
     <View style={styles.card}>
       <Text style={styles.cardTitle}>Documentos de referência</Text>
-      <Text style={styles.statementText}>Consulte os documentos e confirme a leitura antes de concluir esta etapa.</Text>
+      <Text style={styles.statementText}>Confira os documentos de referência e confirme a leitura.</Text>
       {demoResearchTerms.map(term => <View key={term.id} style={styles.documentCard}>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: expanded === term.id }}
           onPress={() => setExpanded(current => current === term.id ? null : term.id)} style={styles.documentHeader}>
