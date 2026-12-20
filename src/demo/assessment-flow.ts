@@ -35,6 +35,11 @@ export type DemoIconName =
   | 'medkit-outline'
   | 'people-outline'
   | 'person-outline'
+  | 'water-outline'
+  | 'pulse-outline'
+  | 'leaf-outline'
+  | 'brain-outline'
+  | 'sad-outline'
   | 'ribbon-outline'
   | 'school-outline'
   | 'star-outline'
@@ -129,13 +134,13 @@ export function toggleChoiceAnswer(
   if (field.kind === 'radio') return applyAnswer(answers, field.id, option);
   const current = answers[field.id];
   const selected = Array.isArray(current) ? current : [];
-  return applyAnswer(
-    answers,
-    field.id,
-    selected.includes(option)
-      ? selected.filter(item => item !== option)
-      : [...selected, option],
-  );
+  // "Nenhum" is mutually exclusive with every known diagnosis. Selecting any
+  // diagnosis removes "Nenhum" while preserving the other multi-select values.
+  const noneOption = field.id === 'socio-q18' ? 'Nenhum' : null;
+  const next = selected.includes(option)
+    ? selected.filter(item => item !== option)
+    : [...selected.filter(item => !noneOption || item !== noneOption), option];
+  return applyAnswer(answers, field.id, next);
 }
 
 /** Extra fields unlocked by the current radio/checkbox selection. */
