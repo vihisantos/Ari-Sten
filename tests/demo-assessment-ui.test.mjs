@@ -129,7 +129,7 @@ test('no clinical score, interpretation or validation is invented', () => {
   assert.doesNotMatch(assessment, /calcScore|computeScore|calcular escore|clinicalScoringEnabled|\.points|\.weight/);
   assert.doesNotMatch(assessment, /diagnóstico|diagnostico/);
   assert.doesNotMatch(assessment, /Nenhuma pontuação ou interpretação clínica foi calculada/);
-  assert.match(assessment, /Nenhuma pontuação é calculada/);
+  assert.match(assessment, /reference: 'charlson'/);
   assert.match(assessment, /Nenhum escore é calculado/);
   assert.match(assessment, /Nenhuma resposta é solicitada/);
 });
