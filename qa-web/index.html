@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#062d3a">
+  <meta name="description" content="Ambiente de homologação web do Ari Sten. Testes exclusivamente com dados sintéticos.">
+  <title>Ari Sten · QA Web</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23062d3a'/%3E%3Cpath d='M32 10 52 50H12z' fill='none' stroke='%234ed5c3' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Ari Sten QA Web">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 5 43 41H5L24 5Z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 18v12m0 5v.5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span>
+        <span><strong>Ari Sten</strong><small>AMBIENTE DE HOMOLOGAÇÃO</small></span>
+      </a>
+      <span class="environment"><i></i> QA WEB · ISOLADO</span>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">ETAPA 01 · VALIDAÇÃO NO NAVEGADOR</p>
+      <h1>Vamos fazer funcionar<br><span>antes de empacotar.</span></h1>
+      <p class="lead">Um ambiente leve para testar a interface e o fluxo criptográfico sem depender do aplicativo Android, do Metro ou de módulos nativos.</p>
+    </section>
+
+    <section class="notice" aria-label="Aviso de segurança">
+      <span class="notice-icon" aria-hidden="true">!</span>
+      <div><strong>Somente dados sintéticos</strong><p>Não informe nomes, senhas reais, dados de pacientes ou qualquer informação pessoal. Os testes são executados localmente neste navegador.</p></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">TESTE 01</p><h2>Compatibilidade do navegador</h2></div>
+        <span id="browser-status" class="pill pending">Verificando…</span>
+      </div>
+      <p class="muted">Confere se o navegador oferece a Web Crypto API e se a página está em um contexto seguro (HTTPS ou localhost).</p>
+      <div id="browser-detail" class="detail-line" role="status" aria-live="polite">Aguardando verificação.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">TESTE 02</p><h2>Criptografia no navegador</h2></div>
+        <span class="pill neutral">Payload sintético</span>
+      </div>
+      <p class="muted">Executa um round-trip AES-256-GCM, verifica a preservação de senha com byte NUL e confirma a rejeição de uma tag adulterada.</p>
+      <div class="algorithm">
+        <span><small>DERIVAÇÃO WEB</small><strong>PBKDF2 · SHA-256</strong></span>
+        <span><small>CIFRAGEM</small><strong>AES-256-GCM</strong></span>
+        <span><small>ITERATIONS</small><strong>210.000</strong></span>
+      </div>
+      <p class="algorithm-note">Importante: esta é uma prova de fluxo no navegador. PBKDF2 não é Argon2id e estes resultados não validam o provider nativo RN Quick Crypto nem substituem a homologação Android.</p>
+      <button id="run-tests" class="primary-button" type="button" disabled>Executar testes web</button>
+      <div id="progress" class="progress" hidden><span></span> Executando operações criptográficas localmente…</div>
+      <div id="results" class="results" aria-live="polite"></div>
+      <div id="summary" class="summary" hidden></div>
+    </section>
+
+    <section class="panel roadmap">
+      <p class="eyebrow">PRÓXIMAS ETAPAS</p>
+      <div class="step"><span class="step-number active">01</span><div><strong>QA Web</strong><p>Interface, fluxo e testes de navegador.</p></div><span class="step-state">EM ANDAMENTO</span></div>
+      <div class="step"><span class="step-number">02</span><div><strong>Camada compartilhada</strong><p>Separar contratos e lógica que podem ser reaproveitados.</p></div></div>
+      <div class="step"><span class="step-number">03</span><div><strong>Empacotamento Android</strong><p>Integrar o provider nativo e validar no tablet físico.</p></div></div>
+    </section>
+
+    <footer><span>ARI STEN · QA WEB</span><span>Nenhum dado é salvo ou enviado.</span></footer>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
