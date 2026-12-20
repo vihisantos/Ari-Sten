@@ -139,7 +139,9 @@ export function toggleChoiceAnswer(
   const noneOption = field.id === 'socio-q18' ? 'Nenhum' : null;
   const next = selected.includes(option)
     ? selected.filter(item => item !== option)
-    : [...selected.filter(item => !noneOption || item !== noneOption), option];
+    : option === noneOption && noneOption
+      ? [option]
+      : [...selected.filter(item => !noneOption || item !== noneOption), option];
   return applyAnswer(answers, field.id, next);
 }
 
