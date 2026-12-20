@@ -3,69 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#062d3a">
+  <meta name="theme-color" content="#f5f6f8">
   <meta name="description" content="Ambiente de homologação web do Ari Sten. Testes exclusivamente com dados sintéticos.">
-  <title>Ari Sten · QA Web</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23062d3a'/%3E%3Cpath d='M32 10 52 50H12z' fill='none' stroke='%234ed5c3' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>Ari Sten — QA Web</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231a2938'/%3E%3Cpath d='M14 45 31 13l19 32M22 31h19' fill='none' stroke='%23c5f36a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main class="shell">
+  <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Ari Sten QA Web">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 5 43 41H5L24 5Z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 18v12m0 5v.5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span>
-        <span><strong>Ari Sten</strong><small>AMBIENTE DE HOMOLOGAÇÃO</small></span>
+      <a class="brand" href="./" aria-label="Ari Sten — QA Web">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M7 39 23.5 8 41 39M15 25h18" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-name">ari sten <small>QUALITY ASSURANCE</small></span>
       </a>
-      <span class="environment"><i></i> QA WEB · ISOLADO</span>
+      <div class="topbar-meta">
+        <span class="environment-dot"></span>
+        <span>AMBIENTE DE TESTE</span>
+        <span class="meta-divider"></span>
+        <span class="version">WEB · 01</span>
+      </div>
     </header>
 
-    <section class="hero">
-      <p class="eyebrow">ETAPA 01 · VALIDAÇÃO NO NAVEGADOR</p>
-      <h1>Vamos fazer funcionar<br><span>antes de empacotar.</span></h1>
-      <p class="lead">Um ambiente leve para testar a interface e o fluxo criptográfico sem depender do aplicativo Android, do Metro ou de módulos nativos.</p>
-    </section>
+    <main>
+      <section class="intro">
+        <div class="intro-copy">
+          <p class="kicker"><span>01</span> / VALIDAÇÃO DE SEGURANÇA</p>
+          <h1>Testar. Validar.<br><span>Avançar com confiança.</span></h1>
+          <p class="intro-text">Uma bancada independente para conferir o comportamento criptográfico no navegador antes de levar os testes para o aplicativo nativo.</p>
+        </div>
+        <aside class="scope-card" aria-label="Escopo do ambiente">
+          <div class="scope-top"><span class="scope-icon">◎</span><span>ESCOPO DESTA ETAPA</span></div>
+          <strong>Execução local</strong>
+          <ul>
+            <li><span class="check">✓</span> Sem backend</li>
+            <li><span class="check">✓</span> Sem armazenamento</li>
+            <li><span class="check">✓</span> Dados sintéticos</li>
+          </ul>
+        </aside>
+      </section>
 
-    <section class="notice" aria-label="Aviso de segurança">
-      <span class="notice-icon" aria-hidden="true">!</span>
-      <div><strong>Somente dados sintéticos</strong><p>Não informe nomes, senhas reais, dados de pacientes ou qualquer informação pessoal. Os testes são executados localmente neste navegador.</p></div>
-    </section>
+      <section class="security-note" aria-label="Aviso de segurança">
+        <span class="note-symbol">!</span>
+        <div><strong>Ambiente exclusivo para dados sintéticos</strong><p>Não use senhas reais, informações pessoais ou dados de pacientes. Nada é salvo ou enviado.</p></div>
+        <span class="note-tag">LOCAL ONLY</span>
+      </section>
 
-    <section class="panel">
-      <div class="panel-heading">
-        <div><p class="eyebrow">TESTE 01</p><h2>Compatibilidade do navegador</h2></div>
-        <span id="browser-status" class="pill pending">Verificando…</span>
-      </div>
-      <p class="muted">Confere se o navegador oferece a Web Crypto API e se a página está em um contexto seguro (HTTPS ou localhost).</p>
-      <div id="browser-detail" class="detail-line" role="status" aria-live="polite">Aguardando verificação.</div>
-    </section>
+      <section class="workspace" aria-label="Área de testes">
+        <article class="card browser-card">
+          <div class="card-topline"><span class="card-index">01</span><span class="card-category">AMBIENTE</span></div>
+          <div class="card-title-row">
+            <div><h2>Compatibilidade</h2><p>Verificação dos recursos disponíveis neste navegador.</p></div>
+            <span id="browser-status" class="status pending">Verificando</span>
+          </div>
+          <div class="browser-detail">
+            <span class="detail-indicator"></span>
+            <p id="browser-detail" role="status" aria-live="polite">Aguardando verificação.</p>
+          </div>
+          <div class="card-foot"><span>WEB CRYPTO API</span><span>HTTPS / CONTEXTO SEGURO</span></div>
+        </article>
 
-    <section class="panel">
-      <div class="panel-heading">
-        <div><p class="eyebrow">TESTE 02</p><h2>Criptografia no navegador</h2></div>
-        <span class="pill neutral">Payload sintético</span>
-      </div>
-      <p class="muted">Executa um round-trip AES-256-GCM, verifica a preservação de senha com byte NUL e confirma a rejeição de uma tag adulterada.</p>
-      <div class="algorithm">
-        <span><small>DERIVAÇÃO WEB</small><strong>PBKDF2 · SHA-256</strong></span>
-        <span><small>CIFRAGEM</small><strong>AES-256-GCM</strong></span>
-        <span><small>ITERATIONS</small><strong>210.000</strong></span>
-      </div>
-      <p class="algorithm-note">Importante: esta é uma prova de fluxo no navegador. PBKDF2 não é Argon2id e estes resultados não validam o provider nativo RN Quick Crypto nem substituem a homologação Android.</p>
-      <button id="run-tests" class="primary-button" type="button" disabled>Executar testes web</button>
-      <div id="progress" class="progress" hidden><span></span> Executando operações criptográficas localmente…</div>
-      <div id="results" class="results" aria-live="polite"></div>
-      <div id="summary" class="summary" hidden></div>
-    </section>
+        <article class="card crypto-card">
+          <div class="card-topline"><span class="card-index">02</span><span class="card-category">CRYPTOGRAPHY CHECK</span></div>
+          <div class="card-title-row">
+            <div><h2>Criptografia no navegador</h2><p>Três verificações práticas em um payload de teste.</p></div>
+            <span class="synthetic-label"><span></span> SINTÉTICO</span>
+          </div>
 
-    <section class="panel roadmap">
-      <p class="eyebrow">PRÓXIMAS ETAPAS</p>
-      <div class="step"><span class="step-number active">01</span><div><strong>QA Web</strong><p>Interface, fluxo e testes de navegador.</p></div><span class="step-state">EM ANDAMENTO</span></div>
-      <div class="step"><span class="step-number">02</span><div><strong>Camada compartilhada</strong><p>Separar contratos e lógica que podem ser reaproveitados.</p></div></div>
-      <div class="step"><span class="step-number">03</span><div><strong>Empacotamento Android</strong><p>Integrar o provider nativo e validar no tablet físico.</p></div></div>
-    </section>
+          <div class="spec-grid">
+            <div class="spec"><span>DERIVAÇÃO DE CHAVE</span><strong>PBKDF2 · SHA-256</strong></div>
+            <div class="spec"><span>CRIPTOGRAFIA</span><strong>AES-256-GCM</strong></div>
+            <div class="spec"><span>ITERAÇÕES</span><strong>210.000</strong></div>
+          </div>
 
-    <footer><span>ARI STEN · QA WEB</span><span>Nenhum dado é salvo ou enviado.</span></footer>
-  </main>
+          <div class="test-list">
+            <div><span class="test-number">01</span><span>Round-trip de criptografia</span><span class="test-kind">INTEGRIDADE</span></div>
+            <div><span class="test-number">02</span><span>Senha com byte NUL</span><span class="test-kind">CODIFICAÇÃO</span></div>
+            <div><span class="test-number">03</span><span>Rejeição de conteúdo adulterado</span><span class="test-kind">AUTENTICAÇÃO</span></div>
+          </div>
+
+          <p class="method-note"><strong>Nota técnica</strong> — PBKDF2 não é Argon2id. Esta etapa valida somente o fluxo Web Crypto; não comprova o provider nativo RN Quick Crypto nem substitui a homologação Android.</p>
+          <button id="run-tests" class="run-button" type="button" disabled><span>Executar testes</span><span class="button-arrow">↗</span></button>
+          <div id="progress" class="progress" hidden><span class="spinner"></span> Executando localmente…</div>
+          <div id="results" class="results" aria-live="polite"></div>
+          <div id="summary" class="summary" hidden></div>
+        </article>
+      </section>
+
+      <section class="roadmap card">
+        <div class="roadmap-heading"><div><p class="kicker"><span>03</span> / CONTINUIDADE</p><h2>Da bancada ao dispositivo</h2></div><span class="roadmap-caption">PLANO DE VALIDAÇÃO</span></div>
+        <div class="roadmap-track">
+          <div class="roadmap-step current"><span class="roadmap-marker">01</span><div><strong>QA Web</strong><p>Fluxo e compatibilidade no navegador</p></div><span class="step-status">EM TESTE</span></div>
+          <div class="roadmap-step"><span class="roadmap-marker">02</span><div><strong>Camada compartilhada</strong><p>Contratos e lógica reutilizável</p></div></div>
+          <div class="roadmap-step"><span class="roadmap-marker">03</span><div><strong>Android nativo</strong><p>Argon2id e validação no dispositivo físico</p></div></div>
+        </div>
+      </section>
+    </main>
+
+    <footer><span>ARI STEN <i>·</i> QA WEB</span><span>Construído para testar com segurança.</span></footer>
+  </div>
   <script type="module" src="./app.mjs"></script>
 </body>
 </html>
