@@ -47,7 +47,7 @@ export function WelcomeHero({ scheme, onStart }: WelcomeHeroProps) {
       </View>
     </View>
     <Text style={styles.heading}>Bem-vindo, professor</Text>
-    <Text style={styles.caption}>Suas avaliações, organizadas em um só lugar e disponíveis offline.</Text>
+    <Text style={styles.caption}>Organize as etapas da avaliação em uma interface simples e objetiva.</Text>
     <TouchableOpacity accessibilityRole="button" style={styles.action} onPress={onStart}>
       <Text style={styles.actionText}>Nova avaliação +</Text>
     </TouchableOpacity>
