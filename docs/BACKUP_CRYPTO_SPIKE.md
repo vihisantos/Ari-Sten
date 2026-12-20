@@ -27,7 +27,7 @@ Os testes Node usam 8 MiB e uma passagem para acelerar; não validam custo de KD
 2. Para desenvolvimento local, use um development build QA com Metro ativo:
    - Android: `ARI_NATIVE_QA=1 EXPO_PUBLIC_ARI_NATIVE_QA=1 npx expo run:android`
    - iOS: `ARI_NATIVE_QA=1 EXPO_PUBLIC_ARI_NATIVE_QA=1 npx expo run:ios`
-2. Abra a tela **Crypto QA Probe** e toque em **Executar testes nativos**.
+3. Abra a tela **Crypto QA Probe** e toque em **Executar testes nativos**.
 3. Registre plataforma, modelo do aparelho, versão do sistema, resultado de cada teste, tempo total e eventuais travamentos/alertas de memória.
 4. Repita em pelo menos um Android físico e um iPhone físico. Emulador/simulador é apenas etapa intermediária.
 5. Não insira dados reais. O teste não salva nem envia os dados de prova.
