@@ -136,7 +136,7 @@ export function firstPendingInModule(
   module: AssessmentModule, statuses: StatusMap,
 ): AssessmentCursor | null {
   const item = module.items.find(item =>
-    isCounted(item) && resolveStatus(item, statuses[item.id]) === 'pending',
+    isCounted(item) && ['pending', 'skipped'].includes(resolveStatus(item, statuses[item.id])),
   );
   return item ? { moduleId: module.id, itemId: item.id } : null;
 }
@@ -161,6 +161,6 @@ export function moduleCompletionState(
   statuses: StatusMap,
 ): 'not_started' | 'in_progress' | 'completed' {
   const progress = moduleProgress(module, statuses);
-  if (progress.answered + progress.notApplicable === 0) return 'not_started';
+  if (progress.answered + progress.notApplicable + progress.skipped === 0) return 'not_started';
   return progress.complete ? 'completed' : 'in_progress';
 }
