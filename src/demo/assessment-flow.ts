@@ -38,7 +38,6 @@ export type DemoIconName =
   | 'water-outline'
   | 'pulse-outline'
   | 'leaf-outline'
-  | 'brain-outline'
   | 'sad-outline'
   | 'close-circle-outline'
   | 'ribbon-outline'
