@@ -1,4 +1,4 @@
-import { revealedFields, type DemoCursor, type DemoField, type DemoSectionLayout, type DemoSection } from './assessment-flow';
+import { revealedFields, type DemoCursor, type DemoField, type DemoSectionLayout, type DemoSection } from './assessment-flow.ts';
 import type { DemoAnswers } from './data';
 import type { DrawStroke } from './visuospatial-drawing';
 
