@@ -120,7 +120,7 @@ test('fictional answers survive section changes without persistence', () => {
   assert.match(assessment, /onAnswersChange\(toggleChoiceAnswer\(answers, field, option\)\)/);
   assert.match(flow, /export function applyAnswer\(/);
   assert.match(flow, /export function toggleChoiceAnswer\(/);
-  assert.match(assessment, /Nada é salvo; não informe dados reais/);
+  assert.doesNotMatch(assessment, /Nada é salvo; não informe dados reais|DADOS FICTÍCIOS|MODO DEMONSTRAÇÃO/);
   assert.doesNotMatch(shell, /AsyncStorage|SecureStore|expo-sqlite/);
   assert.doesNotMatch(assessment, /AsyncStorage|SecureStore|expo-sqlite|localStorage/);
 });
@@ -128,7 +128,7 @@ test('fictional answers survive section changes without persistence', () => {
 test('no clinical score, interpretation or validation is invented', () => {
   assert.doesNotMatch(assessment, /calcScore|computeScore|calcular escore|clinicalScoringEnabled|\.points|\.weight/);
   assert.doesNotMatch(assessment, /diagnóstico|diagnostico/);
-  assert.match(assessment, /Nenhuma pontuação ou interpretação clínica foi calculada/);
+  assert.doesNotMatch(assessment, /Nenhuma pontuação ou interpretação clínica foi calculada/);
   assert.match(assessment, /Nenhuma pontuação é calculada/);
   assert.match(assessment, /Nenhum escore é calculado/);
   assert.match(assessment, /Nenhuma resposta é solicitada/);
