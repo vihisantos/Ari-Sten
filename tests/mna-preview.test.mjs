@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { scoreMnaBmi, scoreMnaScreening, classifyMnaScreening, shouldOfferMnaGlobalAssessment } from '../src/assessment/mna.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
@@ -45,4 +46,25 @@ test('MNA is navigable using existing engine, but does not store any clinical an
   assert.match(nav, /jumpTo\(previewProtocol, 'mna', item.id\)/);
   assert.match(ui, /não selecione respostas nem utilize para avaliar pacientes reais/);
   assert.doesNotMatch(ui, /TextInput|saveAssessmentAnswer|createPatient|supabase|fetch\(|calculateBMI|calculateScore/);
+});
+
+
+test('MNA triage uses automatic BMI score and the supplied 0–14 classification', () => {
+  assert.equal(scoreMnaBmi(60, 170), 1);
+  assert.equal(scoreMnaBmi(70, 180), 2);
+  assert.equal(scoreMnaBmi(80, 180), 3);
+  assert.equal(scoreMnaBmi(50, 180), 0);
+  const answers = { appetite: 2, weightLoss: 3, mobility: 2, acuteStress: 2, neuropsychological: 2 };
+  assert.equal(scoreMnaScreening(answers, 70, 180), 13);
+  assert.equal(classifyMnaScreening(13), 'normal');
+  assert.equal(classifyMnaScreening(9), 'risk');
+  assert.equal(classifyMnaScreening(7), 'malnourished');
+  assert.equal(shouldOfferMnaGlobalAssessment(11), true);
+  assert.equal(shouldOfferMnaGlobalAssessment(12), false);
+});
+
+test('MNA rejects missing anthropometry and out-of-range screening scores', () => {
+  assert.throws(() => scoreMnaBmi(0, 170));
+  assert.throws(() => classifyMnaScreening(15));
+  assert.throws(() => shouldOfferMnaGlobalAssessment(-1));
 });
