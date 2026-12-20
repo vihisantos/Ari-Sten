@@ -24,9 +24,8 @@ import { colors, getThemeColors, type ColorScheme } from '../theme/colors';
 import { DemoAssessment, buildSections } from './DemoAssessment';
 import { DemoTerms } from './DemoTerms';
 import { assessmentModules } from '../assessment/module-order';
-import { buildLayout, type DemoCursor } from './assessment-flow';
+import { answeredProgressForSections, buildLayout, type DemoCursor } from './assessment-flow';
 import {
-  answeredProgressForSections,
   clampScrollOffset,
   demoCursorAtModule,
   firstDemoCursor,
