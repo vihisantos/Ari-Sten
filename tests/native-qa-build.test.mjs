@@ -21,12 +21,27 @@ test('native QA produces an internal APK with native plugins and separate identi
   const production = config('0', '0');
   assert.equal(native.android.package, 'com.vihisantos.aristen.qa');
   assert.notEqual(native.android.package, production.android.package);
+  assert.equal(native.ios.bundleIdentifier, 'com.vihisantos.aristen.qa');
+  assert.notEqual(native.ios.bundleIdentifier, production.ios.bundleIdentifier);
   assert.equal(native.android.allowBackup, false);
   assert.equal(native.extra.qaOnly, true);
-  assert.deepEqual(native.plugins, production.plugins);
+  assert.deepEqual(native.plugins.filter(p => p !== 'react-native-quick-crypto'), production.plugins);
+  assert.ok(native.plugins.includes('react-native-quick-crypto'));
+  assert.ok(!production.plugins.includes('react-native-quick-crypto'));
   assert.deepEqual(native.plugins.find(p => Array.isArray(p) && p[0] === 'expo-sqlite'), ['expo-sqlite', { useSQLCipher: true }]);
   assert.ok(native.plugins.some(p => Array.isArray(p) && p[0] === 'expo-secure-store'));
   assert.equal(native.slug, production.slug);
+  const prodAutolink = JSON.parse(execFileSync(process.execPath, ['-e', "console.log(JSON.stringify(require('./react-native.config.js')))"], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, ARI_NATIVE_QA: '0' },
+  }));
+  for (const name of ['react-native-quick-crypto', 'react-native-nitro-modules', 'react-native-quick-base64']) {
+    assert.equal(prodAutolink.dependencies[name].platforms.android, null);
+    assert.equal(prodAutolink.dependencies[name].platforms.ios, null);
+  }
+  const qaAutolink = execFileSync(process.execPath, ['-e', "console.log(JSON.stringify(require('./react-native.config.js')))"], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, ARI_NATIVE_QA: '1' },
+  });
+  assert.deepEqual(JSON.parse(qaAutolink), {});
   assert.equal(native.extra.eas.projectId, production.extra.eas.projectId);
 });
 test('demo and production remain isolated', () => {

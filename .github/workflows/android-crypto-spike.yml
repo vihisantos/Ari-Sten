@@ -1,0 +1,109 @@
+name: Android Crypto Spike
+on:
+  pull_request:
+    paths:
+      - 'app.config.js'
+      - 'app.json'
+      - 'index.js'
+      - 'react-native.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/backup/crypto-spike*'
+      - 'src/backup/CryptoProbeApp.tsx'
+      - 'tests/crypto-spike.test.mjs'
+      - 'tests/native-qa-build.test.mjs'
+      - 'docs/BACKUP_CRYPTO_SPIKE.md'
+      - '.github/workflows/android-crypto-spike.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+# Only this workflow bundles the standalone native QA screen.
+env:
+  EXPO_PUBLIC_ARI_NATIVE_QA: '1'
+jobs:
+  native-android:
+    name: native-android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo install --check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Verify production autolinking excludes crypto spike
+        run: node -e "const c=require('./react-native.config.js'); for (const n of ['react-native-quick-crypto','react-native-nitro-modules','react-native-quick-base64']) { if (c.dependencies[n]?.platforms?.android !== null || c.dependencies[n]?.platforms?.ios !== null) process.exit(1) }"
+      - run: ARI_NATIVE_QA=1 npx expo prebuild --platform android --no-install
+      - name: Compile Android development build
+        working-directory: android
+        shell: bash
+        run: |
+          # Retry only the known transient Gradle Plugin Portal resolution failure.
+          # Any compilation or unrelated Gradle error fails immediately.
+          for attempt in 1 2 3; do
+            set +e
+            ./gradlew :app:assembleDebug --no-daemon --refresh-dependencies 2>&1 | tee /tmp/gradle-build.log
+            status=${PIPESTATUS[0]}
+            set -e
+
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+
+            if ! grep -Fq "org.gradle.toolchains.foojay-resolver-convention" /tmp/gradle-build.log ||
+               ! grep -Fq "was not found in any of the following sources" /tmp/gradle-build.log; then
+              exit "$status"
+            fi
+
+            if [ "$attempt" -eq 3 ]; then
+              echo "Foojay plugin resolution failed after 3 attempts."
+              exit "$status"
+            fi
+
+            echo "Foojay plugin resolution failed; retrying in $((attempt * 15)) seconds (attempt $attempt/3)."
+            sleep $((attempt * 15))
+          done
+      - name: Upload Android QA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ari-sten-native-qa-android
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+  native-ios:
+    name: native-ios
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo install --check
+      - name: Verify production autolinking excludes crypto spike
+        run: node -e "const c=require('./react-native.config.js'); for (const n of ['react-native-quick-crypto','react-native-nitro-modules','react-native-quick-base64']) { if (c.dependencies[n]?.platforms?.android !== null || c.dependencies[n]?.platforms?.ios !== null) process.exit(1) }"
+      - run: ARI_NATIVE_QA=1 npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods
+        working-directory: ios
+        run: pod install
+      - name: Compile iOS Simulator development build
+        working-directory: ios
+        run: xcodebuild -workspace AriStenQA.xcworkspace -scheme AriStenQA -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Upload iOS Simulator QA app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ari-sten-native-qa-ios-simulator
+          path: ios/build/DerivedData/Build/Products/Debug-iphonesimulator/AriStenQA.app
+          if-no-files-found: error
+          retention-days: 7
