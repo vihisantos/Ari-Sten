@@ -196,7 +196,17 @@ export const sociodemographicPresentation: readonly DemoField[] = [
     'Alzheimer ou outro tipo de demência',
     'Depressão',
     'Outro(s)',
-  ], ['medkit-outline'], [{
+    'Nenhum',
+  ], [
+    'heart-outline',
+    'water-outline',
+    'pulse-outline',
+    'leaf-outline',
+    'brain-outline',
+    'sad-outline',
+    'help-circle-outline',
+    'close-circle-outline',
+  ], [{
     option: 'Outro(s)',
     field: line(
       'socio-q18-outro',
