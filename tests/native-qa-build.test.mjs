@@ -36,7 +36,7 @@ test('native QA produces an isolated internal APK with separate identity', () =>
     assert.equal(prodAutolink.dependencies[name].platforms.android, null);
     assert.equal(prodAutolink.dependencies[name].platforms.ios, null);
   }
-  const qaAutolink = execFileSync(process.execPath, ['-e', "console.log(JSON.stringify(require('./react-native.config.js'))"], {
+  const qaAutolink = execFileSync(process.execPath, ['-e', "console.log(JSON.stringify(require('./react-native.config.js')))"], {
     cwd: root, encoding: 'utf8', env: { ...process.env, ARI_NATIVE_QA: '1' },
   });
   assert.deepEqual(JSON.parse(qaAutolink), {});
