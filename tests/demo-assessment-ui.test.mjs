@@ -168,6 +168,23 @@ test('new patient registration reuses the sociodemographic frame flow', () => {
   assert.match(shell, /onComplete=\{onAssessmentComplete\}/);
 });
 
+test('diagnoses use distinct clinical icons and an exclusive none option', () => {
+  assert.match(presentation, /'Alzheimer ou outro tipo de demência'[\s\S]*?'Depressão'[\s\S]*?'Outro\(s\)'[\s\S]*?'Nenhum'/);
+  assert.match(presentation, /'heart-outline',[\s\S]*?'water-outline',[\s\S]*?'pulse-outline',[\s\S]*?'leaf-outline',[\s\S]*?'brain-outline',[\s\S]*?'sad-outline'/);
+  assert.match(flow, /field\.id === 'socio-q18' \? 'Nenhum' : null/);
+});
+
+test('module picker uses square progress cards and does not route back to patient registration', () => {
+  const picker = read('src/demo/ModulePicker.tsx');
+  assert.match(picker, /aspectRatio: 1/);
+  assert.match(picker, /moduleProgress\[choice\.id\]/);
+  assert.match(picker, /Progresso dos módulos deste paciente/);
+  assert.match(shell, /onBack=\{\(\) => setScreen\('pacientes'\)\}/);
+  assert.match(shell, /moduleCursors/);
+  assert.match(shell, /progressFor\(/);
+  assert.match(shell, /const resumeCursor = moduleCursors\[index\] \?\? demoCursorAtModule\(index\)/);
+});
+
 test('cards have comfortable breathing room on small screens', () => {
   // The scroll gap only separates the banner from the animated content.
   assert.match(shell, /gap: wide \? 28 : 24/);
