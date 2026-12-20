@@ -98,7 +98,7 @@ export function buildSections(moduleId: string): DemoSection[] {
           id: ageSection.id,
           label: 'Grupo etário',
           options: charlsonAgeGroups.map(group => group.label),
-          helper: 'Selecione a alternativa correspondente.'
+          helper: 'Selecione a alternativa correspondente.',
         }],
       },
       {
@@ -164,7 +164,7 @@ export function buildSections(moduleId: string): DemoSection[] {
     return sppbPages.map(page => ({
       id: page.id,
       title: `Página ${page.printedPage} — ${page.title}`,
-      caption: 'Páginas do instrumento original'
+      caption: 'Páginas do instrumento original',
       fields: [{ kind: 'reference', id: page.id, reference: `sppb:${page.id}` }],
     }));
   }
@@ -172,7 +172,7 @@ export function buildSections(moduleId: string): DemoSection[] {
     return [{
       id: 'silhuetas-demo',
       title: 'Escala de 9 silhuetas',
-      caption: 'Selecione a silhueta correspondente'
+      caption: 'Selecione a silhueta correspondente',
       fields: [{ kind: 'reference', id: 'silhuetas-demo', reference: 'silhuetas' }],
     }];
   }
