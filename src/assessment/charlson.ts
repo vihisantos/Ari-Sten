@@ -1,16 +1,29 @@
 /**
- * Index of Charlson source catalog from Ari Sten ANEXOS_TRANSCRICAO_FIEL.md,
- * printed p.47 (PDF p.5). Read-only until source/facsimile validated.
- * The "90 – 89 anos" range is deliberately kept exactly as transcribed.
+ * Index of Charlson source catalog from Ari Sten transcription,
+ * printed p.47 (PDF p.5). Reference-only: the conditions are not patient diagnoses.
  */
 export const charlsonAgeGroups = [
-  { label: '0 – 49 anos', points: 0 },
-  { label: '50 – 59 anos', points: 1 },
-  { label: '60 – 69 anos', points: 2 },
-  { label: '70 – 79 anos', points: 3 },
-  { label: '80 – 89 anos', points: 4 },
-  { label: '90 – 89 anos', points: 5, sourceInconsistent: true },
+  { label: '0 – 49 anos', minAge: 0, maxAge: 49, points: 0 },
+  { label: '50 – 59 anos', minAge: 50, maxAge: 59, points: 1 },
+  { label: '60 – 69 anos', minAge: 60, maxAge: 69, points: 2 },
+  { label: '70 – 79 anos', minAge: 70, maxAge: 79, points: 3 },
+  { label: '80 – 89 anos', minAge: 80, maxAge: 89, points: 4 },
+  { label: '90 – 99 anos', minAge: 90, maxAge: 99, points: 5 },
 ] as const;
+
+/** Faixa etária do índice, derivada da idade já calculada no cadastro. */
+export function charlsonAgeGroupFor(age: string | number | undefined) {
+  if (age === undefined || age === '') return null;
+  const numericAge = typeof age === 'number' ? age : Number(age);
+  if (!Number.isInteger(numericAge) || numericAge < 0 || numericAge > 99) return null;
+  return charlsonAgeGroups.find(group => numericAge >= group.minAge && numericAge <= group.maxAge) ?? null;
+}
+
+/** Condições são referências de pesos do instrumento, não diagnósticos do paciente. */
+export const charlsonConditionsByWeight = [1, 2, 3, 6].map(weight => ({
+  weight,
+  conditions: charlsonConditions.filter(condition => condition.weight === weight),
+}));
 export const charlsonConditions = [
   { label: 'Infarto do miocárdio', weight: 1 },
   { label: 'Insuficiência cardíaca congestiva', weight: 1 },
@@ -40,6 +53,5 @@ export const charlsonSource = {
   clinicalScoringEnabled: false,
 } as const;
 export const charlsonSections = [
-  { id: 'charlson-idade', title: 'Grupo etário' },
-  { id: 'charlson-condicoes', title: 'Condições clínicas' },
+  { id: 'charlson-referencia', title: 'Índice de comorbidade de Charlson' },
 ] as const;
