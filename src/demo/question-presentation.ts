@@ -202,7 +202,7 @@ export const sociodemographicPresentation: readonly DemoField[] = [
     'water-outline',
     'pulse-outline',
     'leaf-outline',
-    'brain-outline',
+    'ribbon-outline',
     'sad-outline',
     'help-circle-outline',
     'close-circle-outline',
